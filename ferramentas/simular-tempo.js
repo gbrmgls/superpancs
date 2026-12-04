@@ -9,9 +9,12 @@ const PARTIDAS = 20000;
 // Tempos (em segundos) da interface — os mesmos de TEMPO em js/ui.js.
 const TEMPO = {
   inicio: 6.1,          // apito, abertura do narrador, respiro e comentário do Tião (~2,2 s) antes das cartas
-  computadorPensa: 3.1, // o rival termina a fala "pensando" (~2,4 s) + respiro de 0,7 s
+  tutorial: 30,         // explicação das regras e dos botões, na primeira partida de cada pessoa (não entra na média)
+  computadorPensa: 2.4, // o rival "pensa", com o aviso "Vez do Seu Zé jogar" na mesa (ele não fala)
   revelar: 0.7,         // carta do rival levantando e virando
-  resultado: 9.9,       // narrador (~1,9 s) + respiro + Tião (~2,2 s) + respiro + rival (~2,4 s) + 2 s de avanço automático
+  // "Próxima rodada" só libera quando narrador (~1,9 s) + respiro + Tião (~2,2 s) terminam (a comparação de
+  // 2,2 s cabe nesse tempo); depois, ~5 s para ler a explicação e tocar no botão (o avanço automático espera 6 s)
+  resultado: 4.8 + 5,
   recolher: 1.52,       // cartas indo para a pilha do vencedor + compra da rodada seguinte (2 × (0,65 + 0,11))
 };
 const PERFIS = { 'rápido': 3, 'típico': 6, 'pensativo': 10 }; // segundos para o jogador escolher
@@ -61,6 +64,7 @@ function duracao(rodadas, turnosJogador, segEscolha) {
   return TEMPO.inicio + turnosJogador * (segEscolha + comum) + turnosComputador * (TEMPO.computadorPensa + comum);
 }
 
+console.log(`Na primeira partida de cada pessoa, some ~${TEMPO.tutorial} s da explicação inicial (ou ~2 s, se ela pular).`);
 for (const [nome, [ej, ec]] of Object.entries({
   'Computador fácil (aleatório) × jogador aleatório': [estrategias.aleatoria, estrategias.aleatoria],
   'Computador difícil × jogador que escolhe bem': [estrategias.melhorAtributo, estrategias.melhorAtributo],

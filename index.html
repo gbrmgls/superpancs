@@ -50,7 +50,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cheio" d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="risco" d="M16 9l6 6M22 9l-6 6"/></svg>
       <span>Efeitos</span>
     </button>
-    <button id="botao-voz" class="volume-chave" type="button" aria-pressed="true" aria-label="Vozes do narrador, do comentarista e do rival">
+    <button id="botao-voz" class="volume-chave" type="button" aria-pressed="true" aria-label="Vozes do narrador e do comentarista">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cheio" d="M4 4h16v11H10l-5 4v-4H4z"/><path class="ondas" d="M8 9.5h8M8 12h5" stroke="#fff"/><path class="risco" d="M3 21L21 3"/></svg>
       <span>Vozes</span>
     </button>
@@ -185,6 +185,7 @@
           <ul>
             <li>As 32 cartas são divididas: 16 para você e 16 para o rival.</li>
             <li>Quem tem a vez escolhe um atributo da sua carta. Ganha o maior valor, e o vencedor leva as duas cartas e escolhe na próxima rodada.</li>
+            <li><strong>Estrelas:</strong> mostram se o valor é baixo (★), médio (★★) ou alto (★★★) perto das outras cartas.</li>
             <li><strong>Super PANC:</strong> a Ora-pro-nóbis é a carta especial e vence qualquer hortaliça comum. Contra outra PANC, vale o atributo.</li>
             <li><strong>Empate:</strong> as cartas vão para a cesta do meio, e quem vencer a próxima rodada leva tudo.</li>
           </ul>
@@ -211,7 +212,8 @@
       <button class="icone botao-musica" type="button" aria-pressed="true" aria-haspopup="dialog" aria-expanded="false" aria-controls="painel-volume" aria-label="Som" title="Som">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cheio" d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="risco" d="M16 9l6 6M22 9l-6 6"/></svg>
       </button>
-      <button id="botao-auto" class="icone" type="button" aria-pressed="true" aria-label="Avançar sozinho" title="Avançar sozinho">
+      <!-- começa desligado: cada pessoa liga se quiser que as rodadas passem sozinhas -->
+      <button id="botao-auto" class="icone" type="button" aria-pressed="false" aria-label="Avançar sozinho" title="Avançar sozinho">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cheio" d="M3 6l8 6-8 6zM12 6l8 6-8 6z"/><path class="risco" d="M3 21L21 3"/></svg>
       </button>
       <button id="botao-sair" class="icone botao-sair" type="button" aria-label="Sair da partida" title="Sair da partida">
@@ -230,7 +232,8 @@
     <div id="slot-jogador" class="slot slot-jogador" aria-hidden="true"></div>
 
     <div class="vs" aria-hidden="true">VS</div>
-    <p id="dica" class="dica oculta" aria-hidden="true"></p>
+    <!-- De quem é a vez, enquanto a escolha não acontece (o aviso grande, #anuncio-vez, aparece no começo de cada rodada) -->
+    <p id="dica" class="dica oculta" aria-hidden="true"><b id="dica-titulo">Sua vez de jogar</b><small id="dica-sub">escolha um atributo da sua carta</small></p>
 
     <div id="slot-computador" class="slot slot-computador" aria-hidden="true"></div>
     <div class="pilha-area pilha-area-computador">
@@ -241,8 +244,7 @@
     <div id="adversario" class="adversario">
       <div class="retrato"><img id="retrato-rival" src="img/rivais/seu-ze-neutro.svg" alt=""></div>
       <span class="etiqueta"><span id="etiqueta-rival">Seu Zé</span><small id="etiqueta-nivel">Fácil</small></span>
-      <!-- Balão com as falas do rival (textos em falas/falas.json) -->
-      <p id="balao" class="balao" aria-live="polite" hidden></p>
+      <!-- O rival não fala: reage só com a cara (pensando, comemorando, frustrado) -->
     </div>
 
     <!-- Cesta do empate: as cartas do monte ficam dentro dela (a frente da cesta cobre a parte de baixo) -->
@@ -259,9 +261,6 @@
     <div id="st-fundo" class="st-fundo" aria-hidden="true" hidden><div class="st-raios"></div></div>
     <p id="st-letreiro" class="st-letreiro" aria-hidden="true" hidden>Super PANC!</p>
 
-    <!-- Mascote da carta vencedora, ao lado dela -->
-    <img id="mascote" class="mascote" alt="" hidden>
-
     <!-- Revelação: letreiro do resultado e comparação dos valores no centro da mesa -->
     <!-- Resultado da rodada: o máximo em desenho (mascotes, ícones, cesta); o texto completo vai em #detalhe, para leitores de tela -->
     <section id="revelacao" class="revelacao" aria-labelledby="mensagem" aria-describedby="detalhe" hidden>
@@ -277,7 +276,32 @@
         <span id="diferenca" class="dif"></span>
       </div>
       <p id="detalhe" class="so-leitor"></p>
-      <button id="botao-continuar" class="botao-continuar" type="button" hidden>Próxima rodada</button>
+    </section>
+
+    <!-- Vez de quem: aviso grande no começo de cada rodada ("Sua vez de jogar" ou "Vez do Seu Zé jogar") -->
+    <div id="anuncio-vez" class="anuncio-vez" aria-hidden="true" hidden>
+      <p class="anuncio-vez-faixa"><b id="anuncio-vez-titulo"></b><small id="anuncio-vez-sub"></small></p>
+    </div>
+
+    <!-- Por que ganhou? Depois da comparação, a tela extra explica a rodada em palavras, com o mascote
+         (animação) da carta vencedora; no empate, os dois mascotes. O texto vem de js/explicacao.js. -->
+    <section id="explicacao" class="explicacao" aria-labelledby="explicacao-pergunta" aria-describedby="explicacao-texto" hidden>
+      <div class="explicacao-fundo"></div>
+      <div class="explicacao-placa">
+        <span id="explicacao-resultado" class="explicacao-resultado"></span>
+        <div id="explicacao-mascotes" class="explicacao-mascotes" aria-hidden="true"></div>
+        <div class="explicacao-corpo">
+          <p class="explicacao-escolha">
+            <svg class="icone-atributo" viewBox="0 0 24 24" aria-hidden="true"><use id="explicacao-icone" href="#i-proteina"></use></svg>
+            <span id="explicacao-escolha"></span>
+          </p>
+          <h2 id="explicacao-pergunta" class="explicacao-pergunta"></h2>
+          <p id="explicacao-texto" class="explicacao-texto"></p>
+          <ul id="explicacao-cartas" class="explicacao-cartas" aria-hidden="true"></ul>
+          <div id="explicacao-notas" class="explicacao-notas"></div>
+          <button id="botao-continuar" class="botao-continuar" type="button">Próxima rodada</button>
+        </div>
+      </div>
     </section>
     <!-- Radinho da transmissão: quando o narrador (Agrião Bueno, à esquerda) ou o Tião da Xepa (à direita) falam,
          ele sobe de trás do rádio e se mexe, o rádio balança e o balão de quem fala abre para o lado dele.
@@ -428,7 +452,6 @@
         </div>
         <div id="posto-rival" class="posto posto-rival">
           <div class="rival-podio">
-            <p id="fim-balao" class="balao balao-podio"></p>
             <div class="retrato"><img id="fim-retrato" alt=""></div>
           </div>
           <div class="degrau"><span class="degrau-num"></span></div>
@@ -464,8 +487,69 @@
   </div>
 </main>
 
+<!-- Tutorial: antes da primeira rodada de cada pessoa, as regras e, depois, os botões da partida (som, avançar
+     sozinho e sair), um de cada vez em foco, com o resto da tela escurecido. Montado em ui.js (executarTutorial). -->
+<div id="tutorial" class="tutorial" hidden>
+  <section id="tutorial-regras" class="placa tutorial-regras" role="dialog" aria-modal="true" aria-labelledby="tutorial-regras-titulo" hidden>
+    <h2 id="tutorial-regras-titulo" class="tutorial-titulo">Como jogar</h2>
+    <ol class="tutorial-lista">
+      <li>
+        <span class="tutorial-ilustra" aria-hidden="true">
+          <span class="faixa-demo"><span>Proteína<i class="estrelas" style="--n: 3"></i></span><b>5,58<small>g</small></b></span>
+        </span>
+        <p id="tutorial-regra-escolha"></p>
+      </li>
+      <li>
+        <span class="tutorial-ilustra estrelas-legenda" aria-hidden="true">
+          <span><i class="estrelas" style="--n: 1"></i>baixo</span>
+          <span><i class="estrelas" style="--n: 2"></i>médio</span>
+          <span><i class="estrelas" style="--n: 3"></i>alto</span>
+        </span>
+        <p><b>As estrelas ajudam:</b> mostram se o número é baixo, médio ou alto perto das outras cartas.</p>
+      </li>
+      <li>
+        <span class="tutorial-ilustra" aria-hidden="true">
+          <svg class="icone-regra" viewBox="0 0 40 32"><rect x="5" y="5" width="16" height="23" rx="3" transform="rotate(-12 13 16)" fill="#F6E7C8" stroke="#1A1A1A" stroke-width="2.4"/><rect x="18" y="4" width="16" height="23" rx="3" transform="rotate(10 26 16)" fill="#FFC93C" stroke="#1A1A1A" stroke-width="2.4"/><path d="M26 11.5v9M21.5 16h9" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </span>
+        <p>Quem ganha <b>leva as duas cartas</b> e escolhe o atributo da próxima rodada.</p>
+      </li>
+      <li>
+        <span class="tutorial-ilustra" aria-hidden="true"><svg class="icone-regra icone-super" viewBox="0 0 24 24"><use href="#i-super"></use></svg></span>
+        <p><b>Super PANC:</b> a Ora-pro-nóbis vence qualquer hortaliça comum. Contra outra PANC, vale o atributo.</p>
+      </li>
+      <li>
+        <span class="tutorial-ilustra" aria-hidden="true"><svg class="icone-regra" viewBox="0 0 40 32"><use href="#i-cesta"></use></svg></span>
+        <p><b>Empate:</b> as cartas vão para a cesta, e quem vencer a próxima rodada leva tudo.</p>
+      </li>
+      <li>
+        <span class="tutorial-ilustra" aria-hidden="true">
+          <svg class="icone-regra" viewBox="0 0 24 24"><path d="M5 22V3" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round"/><path d="M5 4h14l-3 4.5 3 4.5H5z" fill="#D93A2B" stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round"/></svg>
+        </span>
+        <p id="tutorial-regra-fim"></p>
+      </li>
+    </ol>
+    <div class="tutorial-botoes">
+      <button class="tutorial-pular" type="button">Pular explicação</button>
+      <button id="tutorial-entendi" class="botao" type="button">Entendi!</button>
+    </div>
+  </section>
+
+  <!-- Um botão de cada vez: o anel em volta dele escurece o resto da tela, e a dica fica ao lado -->
+  <div id="tutorial-foco" class="tutorial-foco" aria-hidden="true" hidden></div>
+  <section id="tutorial-dica" class="tutorial-dica" role="dialog" aria-modal="true" aria-labelledby="tutorial-dica-titulo" aria-describedby="tutorial-dica-texto" hidden>
+    <span id="tutorial-passo" class="tutorial-passo"></span>
+    <h3 id="tutorial-dica-titulo"></h3>
+    <p id="tutorial-dica-texto"></p>
+    <div class="tutorial-botoes">
+      <button class="tutorial-pular" type="button">Pular</button>
+      <button id="tutorial-proximo" class="botao" type="button">Próximo</button>
+    </div>
+  </section>
+</div>
+
 <script src="js/cartas.js"></script>
 <script src="js/jogo.js"></script>
+<script src="js/explicacao.js"></script>
 <script src="js/ia.js"></script>
 <script src="js/falas-dados.js"></script>
 <script src="js/falas.js"></script>

@@ -16,8 +16,20 @@ São 32 cartas: 16 hortaliças comuns e 16 PANCs (plantas alimentícias não con
 - As cartas são embaralhadas e divididas: 16 para você, 16 para o rival. Você sempre escolhe o atributo na primeira rodada.
 - Quem tem a vez escolhe um atributo da sua carta. **Vence o maior valor**, e o vencedor leva as duas cartas e escolhe na rodada seguinte.
 - **Super PANC:** a **Ora-pro-nóbis** é a carta especial (a faixa dourada "Super PANC" no alto da carta) e vence qualquer hortaliça comum. Contra outra PANC, vale o atributo escolhido.
-- **Empate:** as duas cartas vão para o monte de empate. Quem tinha a vez escolhe de novo, e o vencedor da próxima rodada leva o monte junto.
-- As estrelas das cartas são apenas ilustrativas: a comparação usa sempre o número.
+- **Empate:** as duas cartas vão para o monte de empate (a **cesta do empate**). Quem tinha a vez escolhe de novo, e o vencedor da próxima rodada leva o monte junto.
+- **Estrelas:** cada atributo tem de 1 a 3 estrelas, que dizem se o número é baixo, médio ou alto perto das outras cartas (assim, quem joga pela primeira vez sabe se 2 g de proteína é muito ou pouco). A comparação usa sempre o número, mas uma carta com mais estrelas nunca perde no número para uma com menos (os testes conferem). Três estrelas foram corrigidas em relação às cartas impressas, que contradiziam o número: Almeirão-roxo em fibras (3★, era 2★), Bertalha em calorias (3★, era 2★) e Cebolinha em calorias (3★, era 2★). A Zumba aparece com valores diferentes em duas cartas (Cebolinha 850 kcal/h, Peixinho-da-horta 450 kcal/h): ficou como nas cartas impressas, e a explicação da rodada fala de cada carta.
+
+### Primeira partida: a explicação
+
+Antes da primeira rodada de cada pessoa aparece **Como jogar**: seis regras curtas com desenhos (escolher o atributo, estrelas, quem ganha leva as cartas, Super PANC, cesta do empate e o fim da partida). Depois, um de cada vez, com o resto da tela escurecido, o jogo mostra os botões de **som**, de **avançar sozinho** (>>) e de **sair** (X). "Pular explicação" e a tecla Esc saem na hora. A explicação volta a aparecer depois que a partida termina com **Sair** (a próxima pessoa da feira), mas não na revanche nem ao trocar de rival.
+
+### Cada rodada
+
+1. Um aviso grande na mesa diz de quem é a vez: **"Sua vez de jogar"** (embaixo, pequeno: "escolha um atributo da sua carta", ou "toque na sua carta e escolha um atributo" no celular) ou **"Vez do Seu Zé jogar"** / **"Vez da Dona Cida jogar"** ("ele/ela escolherá o atributo"). Na sua vez, o aviso sai depois de 2 segundos e fica uma dica menor; na vez do rival, fica até ele escolher.
+2. A carta do rival vira e o rosto dele reage na hora (comemorando, frustrado ou pensativo no empate). O rival **não fala**: só reage com o rosto.
+3. O painel no centro compara os dois valores por 2,2 segundos (um toque na mesa adianta).
+4. Aparece a **explicação da rodada**, por cima da mesa escurecida: quem levou, o atributo escolhido, "Por que o Caruru ganhou?" e a resposta em uma ou duas frases, com o mascote da carta vencedora (os dois, no empate) e as duas cartas lado a lado com estrelas e valores. Por exemplo: "O Caruru (planta alimentícia não convencional) tem 5,58 gramas de proteína a cada 100 gramas! Por isso ele ganhou da Azedinha, que tem 2,07 gramas de proteína." Nas calorias, a explicação é pelo esporte: "O Funcional, esporte do Caruru, gasta 700 calorias a cada hora! Por isso ele ganhou do Pilates (esporte da Azedinha), que gasta 250 calorias." A Super PANC, os empates e a cesta do empate têm frases próprias. Os textos ficam em `js/explicacao.js`.
+5. **Próxima rodada** libera quando o narrador e o Tião terminam de falar. Com o **avanço automático** (>>) ligado, a rodada segue sozinha 6 segundos depois; ele **começa desligado** em toda partida nova e não fica lembrado no navegador.
 
 ### Modos de jogo
 
@@ -35,11 +47,11 @@ A dificuldade é escolhida pelo rival, na tela inicial:
 
 ### A mesa
 
-A partida acontece numa banca de feira: lona listrada no alto, placar de TV, mesa de feltro. No computador, você fica à esquerda e o rival à direita, com a **cesta do empate** no meio; no celular em pé, o rival fica em cima e você embaixo. Como no vôlei, uma aba com a bola embaixo do placar mostra quem tem a vez ("Sua vez" ou "Vez dele/dela"). Na sua vez, a sua carta dá um salto e os atributos pulsam; na vez do rival, só ele escolhe o atributo: o rosto dele muda, ele "pensa" e a dica avisa. Depois da revelação, o painel no centro compara os dois valores, o mascote da carta vencedora aparece e o rival reage com uma fala. O botão "Próxima rodada" fica travado até o narrador e o Tião terminarem (com o rádio desligado, libera na hora). Quando a Super PANC decide a rodada, a Ora-pro-nóbis faz uma entrada especial no centro da mesa. No computador, você clica direto no atributo da sua carta, e passar o mouse sobre uma carta aberta a amplia. No celular, um toque numa carta aberta a amplia no centro da tela; quando é a sua vez, você escolhe o atributo na carta ampliada.
+A partida acontece numa banca de feira: lona listrada no alto, placar de TV, mesa de feltro. No computador, você fica à esquerda e o rival à direita, com a **cesta do empate** no meio; no celular em pé, o rival fica em cima e você embaixo. Como no vôlei, uma aba com a bola embaixo do placar mostra quem tem a vez ("Sua vez" ou "Vez dele/dela"). Na sua vez, a sua carta dá um salto e os atributos pulsam; na vez do rival, só ele escolhe o atributo: o rosto dele muda, ele "pensa" e a dica avisa. Depois da revelação, o painel no centro compara os dois valores e, em seguida, vem a explicação da rodada, com o mascote da carta vencedora (veja **Cada rodada**, acima). O botão "Próxima rodada" fica travado até o narrador e o Tião terminarem (com o rádio desligado, libera na hora). Quando a Super PANC decide a rodada, a Ora-pro-nóbis faz uma entrada especial no centro da mesa. No computador, você clica direto no atributo da sua carta, e passar o mouse sobre uma carta aberta a amplia. No celular, um toque numa carta aberta a amplia no centro da tela; quando é a sua vez, você escolhe o atributo na carta ampliada.
 
-A cada rodada, o narrador **Agrião Bueno** e o comentarista **Tião da Xepa** falam pelo **radinho** no canto da mesa: quem fala sobe de trás do rádio e se mexe, com um balão próprio (o do Agrião é uma placa de TV à esquerda, o do Tião um papel escrito à mão à direita); um toque no rádio liga ou desliga os dois, a faixa de **plantão** explica o lance (e fica até você seguir para a próxima rodada) e o rival responde (com voz e texto). Na rodada que encerra a partida, o narrador e o Tião já falam do resultado final. Durante a partida, o botão de som controla a **música**, os **efeitos sonoros** e as **vozes**, e outro botão liga ou desliga o **avanço automático** das rodadas. O jogo lembra essas escolhas (e o rádio), o modo e o rival no navegador.
+A cada rodada, o narrador **Agrião Bueno** e o comentarista **Tião da Xepa** falam pelo **radinho** no canto da mesa: quem fala sobe de trás do rádio e se mexe, com um balão próprio (o do Agrião é uma placa de TV à esquerda, o do Tião um papel escrito à mão à direita); um toque no rádio liga ou desliga os dois, e a faixa de **plantão** explica o lance (e fica até você seguir para a próxima rodada). Na rodada que encerra a partida, o narrador e o Tião já falam do resultado final. Durante a partida, o botão de som controla a **música**, os **efeitos sonoros** e as **vozes**, e outro botão liga ou desliga o **avanço automático** das rodadas. O jogo lembra no navegador as escolhas de som (e o rádio), o modo e o rival; o avanço automático, não (sempre começa desligado).
 
-**Música:** um samba leve (surdo, pandeiro, tamborim, cavaquinho, baixo de 7 cordas e uma flauta), gerado pelo próprio jogo, sem arquivos. Toca na vitrine, nos menus e na partida (nesta, sem a flauta), um pouco abaixo das vozes; enquanto o narrador, o Tião ou o rival falam, abaixa bem e volta devagar depois. Um compressor segura os picos e um limitador no fim evita que estoure. Há **um só botão de som**, o alto-falante (no canto de cima das telas de feira e junto dos controles da partida): ele abre o **painel de som**, com as chaves de **efeitos** e de **vozes** e duas escalas de barras, de 0 (desligado) a 5: uma para a **música** e outra para as **vozes e efeitos**. O alto-falante fica riscado quando não sai som nenhum. O padrão é música no nível 3 e vozes e efeitos (ligados) no nível 1; o 5 é o mais alto (as vozes chegam ao máximo que o navegador permite no 4). Os níveis ficam lembrados no navegador e os volumes de cada nível estão em `VOLUMES`, no início de `js/ui.js`. O navegador só deixa tocar som depois do primeiro toque na tela; para a vitrine já abrir com música na feira, abra o Chrome com `--autoplay-policy=no-user-gesture-required` (por exemplo, `google-chrome --kiosk --autoplay-policy=no-user-gesture-required <endereço do jogo>`). Andamento, harmonia, melodia e volumes ficam no início de `js/musica.js`.
+**Música:** um samba leve (surdo, pandeiro, tamborim, cavaquinho, baixo de 7 cordas e uma flauta), gerado pelo próprio jogo, sem arquivos. Toca na vitrine, nos menus e na partida (nesta, sem a flauta), um pouco abaixo das vozes; enquanto o narrador ou o Tião falam, abaixa bem e volta devagar depois. Um compressor segura os picos e um limitador no fim evita que estoure. Há **um só botão de som**, o alto-falante (no canto de cima das telas de feira e junto dos controles da partida): ele abre o **painel de som**, com as chaves de **efeitos** e de **vozes** e duas escalas de barras, de 0 (desligado) a 5: uma para a **música** e outra para as **vozes e efeitos**. O alto-falante fica riscado quando não sai som nenhum. O padrão é música no nível 3 e vozes e efeitos (ligados) no nível 1; o 5 é o mais alto (as vozes chegam ao máximo que o navegador permite no 4). Os níveis ficam lembrados no navegador e os volumes de cada nível estão em `VOLUMES`, no início de `js/ui.js`. O navegador só deixa tocar som depois do primeiro toque na tela; para a vitrine já abrir com música na feira, abra o Chrome com `--autoplay-policy=no-user-gesture-required` (por exemplo, `google-chrome --kiosk --autoplay-policy=no-user-gesture-required <endereço do jogo>`). Andamento, harmonia, melodia e volumes ficam no início de `js/musica.js`.
 
 ### Fim da partida e álbum
 
@@ -66,6 +78,7 @@ index.html                  telas do jogo (cadastro, início, mesa, fim, álbum)
 css/style.css               visual de feira, layouts (computador, celular em pé e deitado) e efeitos
 js/cartas.js                dados das 32 cartas e dos 4 atributos
 js/jogo.js                  motor: regras, rodadas, empate, Super PANC, fim de partida (sem tela)
+js/explicacao.js            frases da explicação de cada rodada ("Por que o Caruru ganhou?"), sem tela
 js/ia.js                    escolha de atributo do rival (fácil / difícil)
 js/falas-dados.js           falas dos rivais, do narrador e do Tião (GERADO a partir de falas/*.json)
 js/falas.js                 escolha das falas: situação do placar, evento da rodada, sem repetir
@@ -73,7 +86,7 @@ js/album.js                 álbum de figurinhas: curiosidades e o que já foi c
 js/cadastro.js              cadastro opcional (nome/e-mail) e envio para a Planilha Google
 js/sons.js                  efeitos sonoros (Web Audio, sem arquivos) e a fila de vozes (arquivos .mp3)
 js/musica.js                música de fundo: samba leve gerado com a Web Audio API, que abaixa quando alguém fala
-js/ui.js                    liga o motor à tela: mesa, movimento das cartas, rival, narrador, pódio
+js/ui.js                    liga o motor à tela: explicação inicial, mesa, movimento das cartas, rival, narrador, pódio
 falas/                      textos das falas e da faixa de plantão (JSON), lista do MVP, roteiro de gravação e instruções (LEIAME.md)
 audio/                      vozes: audio/falas/<rival>/, audio/narrador/ e audio/comentarista/ (as gravações; fala sem arquivo fica em silêncio)
 img/cartas/                 imagens otimizadas (WebP) usadas pelo jogo
@@ -81,7 +94,7 @@ img/cartas-limpas/          cartas sem texto (WebP): na mesa, nome e atributos s
 img/mascotes/               mascotes animados das cartas (WebP com fundo transparente)
 img/rivais/                 rostos do Seu Zé e da Dona Cida (4 expressões cada)
 imagens-cartas-superpancs/  imagens originais (JPG) — também usadas se o navegador não abrir WebP
-testes/                     testes automáticos do motor, da IA, das falas e do álbum
+testes/                     testes automáticos do motor, da IA, das falas, do álbum, da explicação e das estrelas
 ferramentas/                utilitários de desenvolvimento (abaixo)
 ```
 
@@ -113,7 +126,7 @@ Precisa do [Node.js](https://nodejs.org/) 18 ou mais recente:
 node --test testes/*.test.js
 ```
 
-Os testes cobrem as regras (comparação, Super PANC, empates, monte, fim nos dois modos), a IA e simulam milhares de partidas completas para garantir que nenhuma carta se perde e que toda partida termina. Também conferem as falas (se `js/falas-dados.js` está igual aos JSONs, se todo áudio existe e as regras do narrador) e o álbum.
+Os testes cobrem as regras (comparação, Super PANC, empates, monte, fim nos dois modos), a IA e simulam milhares de partidas completas para garantir que nenhuma carta se perde e que toda partida termina. Também conferem as falas (se `js/falas-dados.js` está igual aos JSONs, se todo áudio existe e as regras do narrador), o álbum, as frases da explicação de cada rodada e as estrelas (mais estrelas nunca perdem no número para menos).
 
 ## Ferramentas
 
@@ -132,7 +145,10 @@ Os testes cobrem as regras (comparação, Super PANC, empates, monte, fim nos do
 - **Dados de uma carta:** edite a linha dela em `js/cartas.js` e rode os testes.
 - **Imagem de uma carta:** substitua o JPG em `imagens-cartas-superpancs/` (mesmo nome) e rode `bash ferramentas/otimizar-imagens.sh`.
 - **Número de rodadas do modo Rápido:** `limiteRodadas` em `MODOS`, no início de `js/jogo.js`.
-- **Tempos (rival pensando, movimento das cartas, avanço automático, faixa do narrador):** objeto `TEMPO` no início de `js/ui.js`. Se mudar, ajuste também os tempos em `ferramentas/simular-tempo.js` para a estimativa continuar certa. O avanço automático espera a voz do narrador e do rival terminar; `respiro` é a pausa entre uma fala e o que vem depois.
+- **Tempos (rival pensando, aviso de vez, comparação antes da explicação, movimento das cartas, avanço automático, faixa do narrador):** objeto `TEMPO` no início de `js/ui.js`. Se mudar, ajuste também os tempos em `ferramentas/simular-tempo.js` para a estimativa continuar certa. O avanço automático espera a voz do narrador e do Tião terminar e depois conta `autoAvancar` (o tempo de ler a explicação); `respiro` é a pausa entre uma fala e o que vem depois.
+- **Frases da explicação de cada rodada:** `js/explicacao.js` (cartas e esportes no feminino ficam em `CARTAS_FEMININAS` e `ESPORTES_FEMININOS`). Rode os testes depois.
+- **Textos da explicação inicial (Como jogar e os três botões):** as regras estão no `index.html` (`#tutorial`) e os botões em `PASSOS_TUTORIAL`, em `js/ui.js`.
+- **Estrelas de uma carta:** o segundo colchete da linha dela em `js/cartas.js` (proteína, carboidrato, fibras, calorias); o teste avisa se uma carta com mais estrelas perder no número para uma com menos.
 - **Uma fala do rival, do narrador ou do Tião, ou um texto da faixa de plantão:** veja `falas/LEIAME.md`. Edite o JSON e rode `python3 ferramentas/gerar-roteiro.py`.
 - **Colocar as gravações:** arquivos com os mesmos nomes do roteiro em `gravacoes/<personagem>/`, depois `python3 ferramentas/importar-gravacoes.py` (detalhes em `falas/LEIAME.md`). Não precisa mexer no código.
 - **Curiosidade de uma figurinha:** `CURIOSIDADES` em `js/album.js`.

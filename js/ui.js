@@ -5,16 +5,17 @@
 
 // Tempos em ms.
 const TEMPO = {
-  computadorPensa: 1500, // mínimo; se o rival estiver falando, ele termina a fala antes de escolher
+  computadorPensa: 2400, // o rival "pensa" (com o aviso "Vez do Seu Zé jogar" na mesa) antes de escolher
   comprar: 650,        // carta saindo da pilha até o lugar de jogo
   revelar: 700,        // carta do computador levantando e virando no lugar
   afastar: 320,        // cartas abrindo espaço para a comparação no centro
-  balaoNeutro: 3200,   // fala do rival na sua vez: some sozinha depois disso
+  anuncioVez: 2000,    // na sua vez, o aviso grande "Sua vez de jogar" fica isso na mesa (depois, fica a dica)
+  verComparacao: 2200, // a comparação dos valores fica isso sozinha na mesa antes da explicação (um toque adianta)
   superTrunfo: 1900,   // Ora-pro-nóbis parada no centro, com raios e letreiro
   stEntrar: 520,       // carta indo para o centro (e voltando) na entrada do Super Trunfo
   recolher: 650,       // cartas indo para a pilha do vencedor ou para o monte de empate
   intervalo: 110,      // atraso entre cartas que se movem juntas
-  autoAvancar: 2000,   // depois que o rival reage e termina de falar, espera isso e avança sozinho
+  autoAvancar: 6000,   // avançar sozinho: tempo de ler a explicação, contado depois que a transmissão termina
   narrador: 1200,      // o balão do rádio ainda fica isso na tela depois de narrador e Tião terminarem
   respiro: 700,        // pausa entre uma fala e o que vem depois (outra fala, uma carta)
   semVoz: 1200,        // tempo mínimo de cada fala do narrador e do Tião (sem voz, é o tempo de ler a faixa)
@@ -34,12 +35,19 @@ const el = {
   placarCaixa: $('placar'),
   placarVezRival: $('placar-vez-rival'),
   dica: $('dica'),
+  dicaTitulo: $('dica-titulo'),
+  dicaSub: $('dica-sub'),
+  vs: document.querySelector('.tabuleiro .vs'),
+  anuncioVez: $('anuncio-vez'),
+  anuncioVezTitulo: $('anuncio-vez-titulo'),
+  anuncioVezSub: $('anuncio-vez-sub'),
   retrato: $('retrato-rival'),
-  balao: $('balao'),
   revelacao: $('revelacao'),
+  explicacao: $('explicacao'),
+  explicacaoMascotes: $('explicacao-mascotes'),
+  explicacaoNotas: $('explicacao-notas'),
   stFundo: $('st-fundo'),
   stLetreiro: $('st-letreiro'),
-  mascote: $('mascote'),
   anuncio: $('anuncio'),
   mensagem: $('mensagem'),
   detalhe: $('detalhe'),
@@ -79,10 +87,10 @@ const RIVAIS = {
 const rival = () => RIVAIS[config.dificuldade];
 const imagemRival = (id, expressao) => `img/rivais/${id}-${expressao}.svg`;
 const EXPRESSOES = Object.keys(FALAS.expressoes); // neutro, pensando, comemorando, frustrado
-const CHANCE_FALA_NEUTRA = 0.4; // na sua vez o rival só às vezes provoca (para não falar o tempo todo)
 
 let estado = null;
-let config = { modo: 'rapido', dificuldade: 'facil', som: true, voz: true, auto: true, radio: true, volMusica: 3, volSons: 1 };
+// "auto" (avançar sozinho) começa desligado e não fica guardado: cada pessoa liga se quiser
+let config = { modo: 'rapido', dificuldade: 'facil', som: true, voz: true, auto: false, radio: true, volMusica: 3, volSons: 1 };
 // Volume de cada nível (0 = desligado). O nível 4 é o padrão; o 5 é mais alto (as vozes param no máximo do navegador).
 const VOLUMES = { musica: [0, 0.4, 0.7, 1, 1.4, 1.9], sons: [0, 0.3, 0.55, 0.8, 1, 1.4] };
 const CHAVE_VOLUME = { musica: 'volMusica', sons: 'volSons' };
@@ -94,13 +102,16 @@ let timerAuto = null;
 let timerSair = null;
 let nomeJogador = ''; // nome do cadastro; vazio = "Você"
 let zoomAberto = null; // { lado, retomarAuto } enquanto a carta ampliada está na tela
-let timerBalao = null;
 let timerNarrador = null;
+let timerAnuncio = null;    // tira o aviso grande de quem tem a vez
+let timerExplicacao = null; // leva da comparação para a explicação da rodada
+let aoTocarComparacao = null; // durante a comparação: mostra a explicação na hora (um toque na mesa)
+let tutorialVisto = false;  // o tutorial aparece uma vez por pessoa (volta quando a próxima começa, na vitrine)
 let plantaoFinal = ''; // texto da faixa sobre o fim da partida, dado na última rodada e repetido na tela final
 let transmissao = 0; // muda a cada transmissão (plantão + narrador + Tião) iniciada ou interrompida
 let cicloAuto = 0; // muda a cada avanço automático iniciado ou parado
-let autoAguardando = false; // avanço automático em andamento (esperando o rival ou contando)
-let reacaoDoRival = Promise.resolve(); // termina quando o rival já reagiu à rodada (e parou de falar)
+let autoAguardando = false; // avanço automático em andamento (esperando a transmissão ou contando)
+let prontoParaSeguir = Promise.resolve(); // termina quando a explicação já está na tela e a transmissão acabou
 let seguidas = { lado: null, n: 0 }; // rodadas seguidas vencidas pelo mesmo lado (para o narrador)
 const falasUsadas = new Set(); // ids das falas e textos já usados (rivais, narrador, Tião, plantão), para não se repetirem
 const armazenamento = (() => { try { return window.localStorage; } catch (e) { return null; } })();
@@ -177,14 +188,18 @@ function montarFrente(face, carta, aoEscolher = null) {
     const faixa = document.createElement(aoEscolher ? 'button' : 'span');
     faixa.className = 'faixa';
     faixa.dataset.chave = atributo.chave;
-    faixa.innerHTML = '<span></span><b><small></small></b>';
-    faixa.querySelector('span').textContent = rotuloCurto(atributo);
+    // rótulo com as estrelas embaixo (baixo, médio ou alto perto das outras cartas) e o número à direita
+    faixa.innerHTML = '<span class="faixa-rotulo"><i class="estrelas"><span class="so-leitor"></span></i></span><b><small></small></b>';
+    const estrelas = carta.estrelas[atributo.chave];
+    faixa.querySelector('.faixa-rotulo').prepend(rotuloCurto(atributo));
+    faixa.querySelector('.estrelas').style.setProperty('--n', estrelas);
+    faixa.querySelector('.estrelas .so-leitor').textContent = `, ${plural(estrelas, 'estrela')} de 3,`;
     faixa.querySelector('b').prepend(formatar(carta.valores[atributo.chave]));
     faixa.querySelector('small').textContent = unidadeCurta(atributo);
     if (aoEscolher) {
       faixa.type = 'button';
       faixa.disabled = true;
-      faixa.setAttribute('aria-label', `${atributo.nome}: ${valorComUnidade(carta, atributo.chave)}`);
+      faixa.setAttribute('aria-label', `${atributo.nome}: ${valorComUnidade(carta, atributo.chave)}, ${plural(estrelas, 'estrela')} de 3`);
       faixa.addEventListener('click', evento => aoEscolher(atributo.chave, evento));
     }
     faixas.appendChild(faixa);
@@ -376,28 +391,20 @@ function mostrarRival() {
   $('etiqueta-nivel').textContent = DIFICULDADES[config.dificuldade].nome;
   el.retrato.alt = r.nome;
   mudarExpressao('neutro');
-  esconderBalao();
 }
 
-// ---------- Rival: rosto e falas ----------
+// ---------- Rival: rosto ----------
 
 function mudarExpressao(expressao) {
   el.retrato.src = imagemRival(rival().id, expressao);
   el.retrato.dataset.expressao = expressao;
 }
 
-// O rival muda de cara e diz uma fala da expressão, escolhida pela situação do placar.
-// "duracao" (ms) faz o balão sumir sozinho; sem ela, fica até a próxima mudança.
-function falar(expressao, duracao = 0) {
+// O rival não fala: reage só com a cara. Quando a expressão muda, o retrato dá um pulinho para chamar a atenção.
+function reagir(expressao) {
+  if (el.retrato.dataset.expressao === expressao) return;
   mudarExpressao(expressao);
-  const situacao = situacaoDoRival(estado.maos[COMPUTADOR].length, estado.maos[JOGADOR].length);
-  const fala = falaDoRival(rival().id, expressao, situacao, falasUsadas);
-  clearTimeout(timerBalao);
-  el.balao.textContent = fala.texto;
-  el.balao.hidden = false;
-  reanimar(el.balao, 'surgindo');
-  if (duracao) timerBalao = setTimeout(esconderBalao, duracao);
-  return audioDaFala(FALAS, fala);
+  reanimar(el.retrato.parentElement, 'reagindo');
 }
 
 // Valores das variáveis dos textos de plantão ({rival}, {atributo}...; ver falas/bastidores.json).
@@ -480,21 +487,60 @@ function esconderNarrador() {
   calarRadio();
 }
 
-function esconderBalao() {
-  clearTimeout(timerBalao);
-  el.balao.hidden = true;
+// Dica de quem tem a vez, embaixo da carta, enquanto a escolha não acontece (o texto para leitores de tela vai em #anuncio).
+// Sem título, some; o texto antigo fica escondido no lugar, para a mesa não pular.
+function mostrarDica(titulo = '', sub = '') {
+  el.dica.classList.toggle('oculta', !titulo);
+  if (!titulo) return;
+  el.dicaTitulo.textContent = titulo;
+  el.dicaSub.textContent = sub;
+  el.dica.classList.toggle('do-rival', estado?.vez === COMPUTADOR);
+  reanimar(el.dica, 'surgindo');
 }
 
-// Dica visível de quem tem a vez (o texto para leitores de tela vai em #anuncio).
-function mostrarDica(html) {
-  el.dica.innerHTML = html;
-  el.dica.classList.toggle('oculta', !html);
+// "Sua vez de jogar" / "Vez do Seu Zé jogar", com a explicação pequena embaixo.
+function textosDaVez(lado) {
+  if (lado === JOGADOR) {
+    return ['Sua vez de jogar', modoToque() ? 'toque na sua carta e escolha um atributo' : 'escolha um atributo da sua carta'];
+  }
+  const r = rival();
+  return [`Vez ${r.de} jogar`, `${r.de.startsWith('da') ? 'ela' : 'ele'} escolherá o atributo`];
+}
+
+// No começo de cada rodada, o aviso grande de quem tem a vez atravessa a mesa: com as cartas lado a lado,
+// na altura dos desenhos (os atributos ficam à vista); no celular em pé, entre as cartas, na altura do VS.
+// Na sua vez, ele sai depois de um tempo e fica a dica embaixo da carta; na vez do rival, fica até ele escolher.
+function anunciarVez(lado) {
+  const [titulo, sub] = textosDaVez(lado);
+  el.anuncioVezTitulo.textContent = titulo;
+  el.anuncioVezSub.textContent = sub;
+  el.anuncioVez.classList.toggle('do-rival', lado === COMPUTADOR);
+  const t = el.tabuleiro.getBoundingClientRect();
+  const slot = el.slot[JOGADOR].getBoundingClientRect();
+  const vs = el.vs.getBoundingClientRect();
+  el.anuncioVez.style.top = `${(ladoALado() ? slot.top + slot.height * 0.27 : vs.top + vs.height / 2) - t.top}px`;
+  el.anuncioVez.hidden = false;
+  reanimar(el.anuncioVez, 'entrando');
+  clearTimeout(timerAnuncio);
+  if (lado !== JOGADOR) return;
+  const g = geracao;
+  timerAnuncio = setTimeout(() => {
+    esconderAnuncioVez();
+    if (g === geracao && !resolvendo && mesa.emJogo[JOGADOR]?.el.classList.contains('escolhendo')) mostrarDica(titulo, sub);
+  }, TEMPO.anuncioVez);
+}
+
+function esconderAnuncioVez() {
+  clearTimeout(timerAnuncio);
+  el.anuncioVez.hidden = true;
 }
 
 // ---------- Partida ----------
 
 function cancelarTimers() {
-  esconderBalao();
+  esconderAnuncioVez();
+  clearTimeout(timerExplicacao);
+  aoTocarComparacao = null;
   pararTransmissao();
   pararAvancoAutomatico();
   Sons.pararVoz();
@@ -522,6 +568,12 @@ async function iniciarPartida() {
   mostrarTela('jogo');
   await proximoQuadro(); // espera o tabuleiro ter tamanho antes de calcular posições
   if (g !== geracao) return;
+  // antes da primeira rodada de cada pessoa: as regras e os botões da partida, um de cada vez
+  if (!tutorialVisto) {
+    await executarTutorial();
+    tutorialVisto = true;
+    if (g !== geracao) return;
+  }
   Sons.tocar('apito');
   // narrador e Tião abrem a partida; as primeiras cartas só saem das pilhas depois
   await transmitir('inicio_partida');
@@ -529,12 +581,6 @@ async function iniciarPartida() {
   if (g !== geracao) return;
   esconderNarrador(); // a abertura termina quando a primeira rodada começa
   prepararRodada();
-}
-
-// Espera a voz que estiver tocando terminar e mais um respiro (para as falas não se atropelarem).
-async function esperarFala() {
-  await Sons.esperarVoz();
-  await pausa(TEMPO.respiro);
 }
 
 // ---------- Revelação: comparação no centro e mascote do vencedor ----------
@@ -567,34 +613,6 @@ function posicionarRevelacao() {
     : [t.left + t.width / 2, (c.bottom + j.top) / 2];
   el.revelacao.style.left = `${x - t.left}px`;
   el.revelacao.style.top = `${y - t.top}px`;
-  if (!el.mascote.hidden) posicionarMascote();
-}
-
-// O mascote fica de pé ao lado da carta vencedora, do lado de fora da mesa.
-function posicionarMascote() {
-  const lado = el.mascote.dataset.lado;
-  const item = mesa.emJogo[lado];
-  if (!item) return;
-  const t = el.tabuleiro.getBoundingClientRect();
-  const r = item.el.querySelector('.face-frente').getBoundingClientRect();
-  const w = el.mascote.offsetWidth;
-  const h = w * 0.94; // proporção dos quadros do mascote
-  const paraFora = ladoALado() ? lado === JOGADOR : false;
-  el.mascote.style.left = `${(paraFora ? r.left - w * 0.6 : r.right - w * 0.4) - t.left}px`;
-  el.mascote.style.top = `${r.bottom - h * 0.92 - t.top}px`;
-}
-
-function mostrarMascote(r) {
-  el.mascote.hidden = true;
-  if (r.vencedor === EMPATE) return;
-  const carta = r.vencedor === JOGADOR ? r.cartaJogador : r.cartaComputador;
-  el.mascote.dataset.lado = r.vencedor;
-  el.mascote.classList.toggle('do-rival', r.vencedor === COMPUTADOR);
-  el.mascote.onerror = () => { el.mascote.hidden = true; }; // sem a animação, a rodada segue sem mascote
-  el.mascote.src = carta.mascote;
-  el.mascote.hidden = false;
-  posicionarMascote();
-  reanimar(el.mascote, 'entrando');
 }
 
 // Cada lado do painel: o desenho da carta (no lugar do nome), o valor e a barra.
@@ -646,19 +664,114 @@ function mostrarRevelacao(r) {
   if (daCesta > 0) dif.insertAdjacentHTML('beforeend', `<span class="da-cesta">${cesta}<b>+${daCesta}</b></span>`);
 
   el.detalhe.textContent = descreverRodada(r);
-  el.continuar.textContent = r.fim ? 'Ver resultado' : 'Próxima rodada';
-  // travado até o narrador e o Tião terminarem (liberarContinuar)
-  el.continuar.disabled = true;
-  el.continuar.title = 'Espere a transmissão terminar';
-  el.continuar.hidden = false;
   el.revelacao.hidden = false;
   posicionarRevelacao();
 }
 
 function esconderRevelacao() {
+  clearTimeout(timerExplicacao);
+  aoTocarComparacao = null;
   el.revelacao.hidden = true;
-  el.continuar.hidden = true;
-  el.mascote.hidden = true;
+  el.explicacao.hidden = true;
+  el.tabuleiro.classList.remove('explicando');
+  el.explicacaoMascotes.replaceChildren(); // as animações param quando a explicação sai
+}
+
+// O resultado da rodada está na tela (a comparação ou a explicação), esperando a pessoa seguir.
+const resultadoNaTela = () => Boolean(estado && !resolvendo && (aoTocarComparacao || !el.explicacao.hidden));
+
+// ---------- Explicação: por que a carta ganhou (a tela extra depois da comparação) ----------
+
+// A comparação fica um pouco sozinha na mesa; depois (ou na hora, com um toque na mesa) vem a explicação.
+// Resolve quando a explicação está na tela.
+function mostrarExplicacaoDepois(r) {
+  return new Promise(resolve => {
+    const mostrar = () => {
+      clearTimeout(timerExplicacao);
+      aoTocarComparacao = null;
+      if (ultimaRodada !== r || el.revelacao.hidden) return;
+      mostrarExplicacao(r);
+      resolve();
+    };
+    aoTocarComparacao = mostrar;
+    timerExplicacao = setTimeout(mostrar, TEMPO.verComparacao);
+  });
+}
+
+// Texto em partes (js/explicacao.js): o que vem em { destaque } fica em negrito.
+function escreverPartes(elemento, partes) {
+  elemento.replaceChildren(...partes.map(p => {
+    if (typeof p === 'string') return p;
+    const b = document.createElement('b');
+    b.textContent = p.destaque;
+    return b;
+  }));
+}
+
+function mostrarExplicacao(r) {
+  const e = explicarRodada(r, rival().nome);
+  el.explicacao.className = `explicacao ${{ [JOGADOR]: 'vitoria', [COMPUTADOR]: 'derrota', [EMPATE]: 'empate' }[r.vencedor]}`;
+  $('explicacao-resultado').textContent = e.resultado;
+  $('explicacao-icone').setAttribute('href', `#i-${r.atributo}`);
+  $('explicacao-escolha').textContent = e.escolha;
+  $('explicacao-pergunta').textContent = e.pergunta;
+  escreverPartes($('explicacao-texto'), e.partes);
+  el.explicacaoNotas.replaceChildren(...e.notas.map(nota => {
+    const p = document.createElement('p');
+    escreverPartes(p, nota);
+    return p;
+  }));
+  montarMascotes(r);
+  montarMiniCartas(r);
+  el.continuar.textContent = r.fim ? 'Ver resultado' : 'Próxima rodada';
+  // travado até o narrador e o Tião terminarem (liberarContinuar)
+  el.continuar.disabled = true;
+  el.continuar.title = 'Espere a transmissão terminar';
+  el.continuar.classList.remove('contando');
+  el.revelacao.hidden = true; // a explicação traz os valores de novo, com as estrelas
+  el.tabuleiro.classList.add('explicando');
+  el.explicacao.hidden = false;
+  el.anuncio.textContent = [e.pergunta, textoCorrido(e.partes), ...e.notas.map(textoCorrido)].join(' ');
+}
+
+// O mascote (animação) da carta vencedora; no empate, os dois, um de frente para o outro.
+function montarMascotes(r) {
+  const cartas = r.vencedor === EMPATE ? [r.cartaJogador, r.cartaComputador]
+    : [r.vencedor === JOGADOR ? r.cartaJogador : r.cartaComputador];
+  el.explicacaoMascotes.classList.toggle('dois', cartas.length === 2);
+  el.explicacaoMascotes.replaceChildren(...cartas.map((carta, i) => {
+    const img = document.createElement('img');
+    img.className = `explicacao-mascote${i === 1 ? ' espelhado' : ''}`;
+    img.alt = '';
+    img.onerror = () => img.remove(); // sem a animação, a explicação segue sem mascote
+    img.src = carta.mascote;
+    return img;
+  }));
+}
+
+// As duas cartas da rodada em miniatura: desenho, nome, estrelas e valor do atributo (ou, na Super PANC, o porquê).
+function montarMiniCartas(r) {
+  const atributo = ATRIBUTOS.find(a => a.chave === r.atributo);
+  const superPanc = r.motivo === 'superTrunfo';
+  $('explicacao-cartas').replaceChildren(...[[JOGADOR, r.cartaJogador], [COMPUTADOR, r.cartaComputador]].map(([lado, carta]) => {
+    const item = document.createElement('li');
+    item.className = r.vencedor === EMPATE ? 'empata' : r.vencedor === lado ? 'ganha' : 'perde';
+    item.innerHTML = '<span class="quem"><img alt=""></span><span class="mini-nome"><b></b><small></small></span><span class="mini-valor"></span>';
+    item.querySelector('img').src = carta.imagemLimpa;
+    item.querySelector('.mini-nome b').textContent = carta.nome;
+    item.querySelector('.mini-nome small').textContent = lado === JOGADOR ? 'sua carta' : `carta ${rival().de}`;
+    const valor = item.querySelector('.mini-valor');
+    if (superPanc) {
+      valor.classList.add('mini-tipo');
+      valor.textContent = carta.superTrunfo ? '★ Super PANC' : 'hortaliça comum';
+    } else {
+      valor.innerHTML = '<i class="estrelas"></i><b><small></small></b>';
+      valor.querySelector('.estrelas').style.setProperty('--n', carta.estrelas[r.atributo]);
+      valor.querySelector('b').prepend(formatar(carta.valores[r.atributo]));
+      valor.querySelector('small').textContent = unidadeCurta(atributo);
+    }
+    return item;
+  }));
 }
 
 // Cada jogador compra a carta do topo da sua pilha e a coloca no lugar de jogo.
@@ -698,32 +811,19 @@ async function prepararRodada() {
   const rodada = estado.limiteRodadas ? `Rodada ${estado.rodada} de ${estado.limiteRodadas}` : `Rodada ${estado.rodada}`;
   atualizarPlacar();
   marcarVez(estado.vez);
+  // toda rodada começa com o aviso grande de quem tem a vez (o mesmo texto vai para leitores de tela)
+  anunciarVez(estado.vez);
+  el.anuncio.textContent = `${rodada}. ${textosDaVez(estado.vez).join(': ')}.`;
   if (estado.vez === JOGADOR) {
-    // Na tela, a vez é indicada pela carta (salto + faixas pulsando); o texto é só para leitores de tela.
-    el.anuncio.textContent = `${rodada}. Sua vez: ` + (modoToque()
-      ? 'toque na sua carta para ampliar e escolher um atributo.'
-      : 'escolha um atributo da sua carta.');
-    mostrarDica(modoToque() ? 'Sua vez: <b>toque na sua carta</b>' : 'Sua vez: <b>escolha um atributo</b>');
-    // às vezes o rival provoca, um pouco depois de a carta chegar e sem interromper outra voz
-    mudarExpressao('neutro');
-    esconderBalao();
-    if (Math.random() < CHANCE_FALA_NEUTRA) {
-      pausa(TEMPO.respiro).then(() => {
-        if (g !== geracao || resolvendo || !minha.el.classList.contains('escolhendo')) return;
-        Sons.falar([falar('neutro', TEMPO.balaoNeutro)], { interromper: false });
-      });
-    }
+    reagir('neutro');
     minha.el.classList.add('escolhendo');
     minha.el.querySelectorAll('.faixa').forEach(f => { f.disabled = false; });
     minha.el.querySelector('.faixa').focus({ preventScroll: true });
   } else {
-    el.anuncio.textContent = `${rodada}. Vez ${rival().de}: só ${rival().de.startsWith('da') ? 'ela' : 'ele'} escolhe o atributo.`;
-    // fica claro que, na vez do rival, quem escolhe o atributo é ele
-    mostrarDica(`Vez ${rival().de}: <b>só ${rival().de.startsWith('da') ? 'ela' : 'ele'} escolhe o atributo</b>`);
-    Sons.falar([falar('pensando')], { interromper: false });
+    // o rival pensa (só com a cara e a carta balançando) e escolhe
+    reagir('pensando');
     mesa.emJogo[COMPUTADOR].el.classList.add('pensando');
-    // o rival só revela a carta depois de terminar de falar (e nunca antes do tempo mínimo)
-    Promise.all([pausa(TEMPO.computadorPensa), esperarFala()]).then(() => {
+    pausa(TEMPO.computadorPensa).then(() => {
       if (g !== geracao) return;
       resolverRodada(escolherAtributo(cartaDoTopo(estado, COMPUTADOR), config.dificuldade));
     });
@@ -740,7 +840,8 @@ function escolherJogador(chave) {
 async function resolverRodada(chave) {
   const g = geracao;
   fecharZoom(false);
-  mostrarDica('');
+  esconderAnuncioVez();
+  mostrarDica();
   resolvendo = true;
   const minha = mesa.emJogo[JOGADOR];
   const dele = mesa.emJogo[COMPUTADOR];
@@ -777,9 +878,9 @@ async function resolverRodada(chave) {
     : 'empate');
   el.anuncio.textContent = `${{ [JOGADOR]: 'Você venceu a rodada.', [COMPUTADOR]: `${rival().nome} venceu a rodada.`, [EMPATE]: 'Empate: as cartas vão para a cesta.' }[r.vencedor]} ${descreverRodada(r)}`;
 
-  // O narrador fala primeiro e o Tião comenta; o rival só reage depois dos dois (reagirRival).
+  // O rival reage na hora, só com a cara; o narrador fala e o Tião comenta.
   // No Super Trunfo, a carta faz a entrada especial antes da comparação.
-  esconderBalao();
+  reagir({ [JOGADOR]: 'frustrado', [COMPUTADOR]: 'comemorando', [EMPATE]: 'pensando' }[r.vencedor]);
   const comentarios = transmitir(r.fim ? eventoDoFim(r) : eventoDaRodada(r, seguidas.n), r);
   if (r.motivo === 'superTrunfo') {
     await entradaSuperTrunfo(r.vencedor);
@@ -796,30 +897,21 @@ async function resolverRodada(chave) {
   }));
   if (g !== geracao) return;
   for (const lado of [JOGADOR, COMPUTADOR]) mesa.emJogo[lado].el.classList.add('na-mesa');
-  mostrarMascote(r);
   resolvendo = false;
-  liberarContinuar(r, comentarios);
-  reacaoDoRival = reagirRival(r, comentarios);
+  // depois da comparação, a tela extra explica a rodada; "Próxima rodada" fica nela
+  prontoParaSeguir = Promise.all([comentarios, mostrarExplicacaoDepois(r)]);
+  liberarContinuar(r, prontoParaSeguir);
   if (config.auto && !r.fim) iniciarAvancoAutomatico();
 }
 
-// "Próxima rodada" só funciona depois da última fala do Tião (na hora, se o rádio estiver desligado).
-async function liberarContinuar(r, comentarios) {
-  await comentarios;
-  if (ultimaRodada !== r || el.continuar.hidden) return;
+// "Próxima rodada" só funciona com a explicação na tela e depois da última fala do Tião
+// (na hora, se o rádio estiver desligado).
+async function liberarContinuar(r, pronto) {
+  await pronto;
+  if (ultimaRodada !== r || el.explicacao.hidden) return;
   el.continuar.disabled = false;
   el.continuar.removeAttribute('title');
   if (!zoomAberto) el.continuar.focus({ preventScroll: true });
-}
-
-// O rival reage à rodada depois do narrador e do Tião, com um respiro entre as falas.
-// Não reage se a pessoa já seguiu para a próxima rodada.
-async function reagirRival(r, comentarios) {
-  await comentarios;
-  await pausa(TEMPO.respiro);
-  if (ultimaRodada !== r || el.revelacao.hidden) return;
-  if (r.vencedor === EMPATE) { mudarExpressao('pensando'); return; }
-  await Sons.falar([falar(r.vencedor === COMPUTADOR ? 'comemorando' : 'frustrado')]);
 }
 
 // A Ora-pro-nóbis vai para o centro da mesa escura, maior, com raios girando atrás e o letreiro
@@ -955,7 +1047,7 @@ function abrirZoom(lado) {
     : `${item.carta.nome} · ${item.carta.esporte}`;
 
   // Enquanto o jogador lê a carta, o avanço automático espera
-  const retomarAuto = !el.continuar.hidden && autoAguardando;
+  const retomarAuto = resultadoNaTela() && autoAguardando;
   if (retomarAuto) pararAvancoAutomatico();
   zoomAberto = { lado, retomarAuto };
 
@@ -987,19 +1079,20 @@ function fecharZoom(animar) {
   } else {
     terminar();
   }
-  if (retomarAuto && estado && !estado.fim && !el.continuar.hidden && config.auto) iniciarAvancoAutomatico();
+  if (retomarAuto && !estado.fim && resultadoNaTela() && config.auto) iniciarAvancoAutomatico();
 }
 
 // ---------- Recolher as cartas e avançar ----------
 
-// Avança sozinho: espera o rival reagir e terminar de falar, depois conta TEMPO.autoAvancar.
+// Avança sozinho: espera a explicação aparecer e a transmissão terminar, depois conta TEMPO.autoAvancar
+// (o tempo de ler a explicação; a barra embaixo do botão mostra quanto falta).
 async function iniciarAvancoAutomatico() {
   pararAvancoAutomatico();
   const ciclo = cicloAuto;
   autoAguardando = true;
-  await reacaoDoRival;
+  await prontoParaSeguir;
   await Sons.esperarVoz();
-  if (ciclo !== cicloAuto) return;
+  if (ciclo !== cicloAuto || el.explicacao.hidden) return;
   el.continuar.style.setProperty('--duracao-auto', `${TEMPO.autoAvancar}ms`);
   reanimar(el.continuar, 'contando');
   timerAuto = setTimeout(continuar, TEMPO.autoAvancar);
@@ -1070,12 +1163,11 @@ async function recolherCartas(r) {
 }
 
 async function continuar() {
-  if (!estado || el.continuar.hidden || el.continuar.disabled || resolvendo) return;
+  if (!estado || el.explicacao.hidden || el.continuar.disabled || resolvendo) return;
   const g = geracao;
   fecharZoom(false);
   pararAvancoAutomatico();
   esconderRevelacao();
-  esconderBalao();
   pararTransmissao();
   Sons.pararVoz();
 
@@ -1130,20 +1222,18 @@ function mostrarFim() {
     ? `${formatar(pancada.diferenca)} ${unidadeCurta(atributoPancada)} ${DE_QUE[pancada.atributo]}`
     : '—';
 
-  const vozRival = montarPodio(r.campeao);
+  montarPodio(r.campeao);
   colarNoAlbum();
-  // narrador e Tião já falaram do fim na última rodada; aqui fica a mesma faixa e só o rival fala
+  // narrador e Tião já falaram do fim na última rodada; aqui fica a mesma faixa, e o rival só reage com a cara
   $('fim-narrador-texto').textContent = plantaoFinal
     || textoDoBastidor(eventoDoFim(r), { rival: rival().nome, meu, dele }, falasUsadas);
-  if (vozRival) Sons.falar([vozRival]);
   Sons.tocar({ [JOGADOR]: 'fimVitoria', [COMPUTADOR]: 'fimDerrota', [EMPATE]: 'fimEmpate' }[r.campeao]);
   mostrarTela('fim');
   $('botao-de-novo').focus({ preventScroll: true }); // a tela começa do alto, com o resultado
 }
 
 // Pódio: o vencedor no degrau mais alto (no empate, os dois na mesma altura).
-// Do lado do jogador, a carta craque da partida com o mascote; do outro, o rival com uma fala
-// (devolve o áudio da fala, ou null se ele não falar).
+// Do lado do jogador, a carta craque da partida com o mascote; do outro, o rival com a cara do resultado.
 function montarPodio(campeao) {
   const palco = $('palco');
   const postos = { [JOGADOR]: $('posto-jogador'), [COMPUTADOR]: $('posto-rival') };
@@ -1173,17 +1263,10 @@ function montarPodio(campeao) {
     mascote.src = carta.mascote;
   }
 
-  // O rival comemora se venceu e fica frustrado se perdeu; no empate, fica sem fala.
+  // O rival comemora se venceu e fica frustrado se perdeu (sem falar: só a cara).
   const expressao = { [JOGADOR]: 'frustrado', [COMPUTADOR]: 'comemorando', [EMPATE]: 'neutro' }[campeao];
   $('fim-retrato').src = imagemRival(rival().id, expressao);
-  $('fim-retrato').alt = rival().nome;
-  const balao = $('fim-balao');
-  balao.hidden = campeao === EMPATE;
-  if (campeao === EMPATE) return null;
-  const situacao = situacaoDoRival(estado.maos[COMPUTADOR].length, estado.maos[JOGADOR].length);
-  const fala = falaDoRival(rival().id, expressao, situacao, falasUsadas);
-  balao.textContent = fala.texto;
-  return audioDaFala(FALAS, fala); // a voz do rival, depois do narrador e do Tião
+  $('fim-retrato').alt = `${rival().nome}, ${{ comemorando: 'comemorando', frustrado: 'frustrado', neutro: 'empatado' }[expressao]}`;
 }
 
 // ---------- Álbum de figurinhas ----------
@@ -1288,12 +1371,138 @@ function voltarParaVitrine() {
   Sons.pararVoz();
   aplicarNome('');
   entrarNoAlbum('');
+  // a próxima pessoa vê o tutorial e começa com "avançar sozinho" desligado
+  tutorialVisto = false;
+  config.auto = false;
+  atualizarControles();
   mostrarTela('vitrine');
 }
 
 function trocarRival() {
   mostrarTela('inicio');
   document.querySelector('input[name="dificuldade"]:checked').focus();
+}
+
+// ---------- Tutorial: as regras e os botões da partida, antes da primeira rodada de cada pessoa ----------
+
+// Os botões explicados, um de cada vez, na ordem em que aparecem.
+const PASSOS_TUTORIAL = [
+  { alvo: () => document.querySelector('.controles .botao-musica'), titulo: 'Som',
+    texto: 'Aqui você ajusta a música, os efeitos e as vozes do narrador.' },
+  { alvo: () => el.auto, titulo: 'Avançar sozinho',
+    texto: 'Ligado, as rodadas passam sozinhas, sem precisar tocar em “Próxima rodada”. Ele começa desligado.' },
+  { alvo: () => el.sair, titulo: 'Sair da partida',
+    texto: 'Toque duas vezes para encerrar a partida e voltar ao início.' },
+];
+const tutorial = { passo: null, fim: null }; // passo: -1 (regras), 0 a 2 (botões), null (fechado)
+
+// Mostra o tutorial e resolve quando a pessoa termina (ou pula).
+function executarTutorial() {
+  $('tutorial-regra-escolha').innerHTML = modoToque()
+    ? 'Na sua vez, <b>toque na sua carta</b> e escolha um atributo. <b>Ganha o maior número!</b>'
+    : 'Na sua vez, <b>clique num atributo</b> da sua carta. <b>Ganha o maior número!</b>';
+  $('tutorial-regra-fim').innerHTML = estado.limiteRodadas
+    ? `<b>Partida rápida:</b> depois de ${estado.limiteRodadas} rodadas, vence quem tiver mais cartas.`
+    : '<b>Partida clássica:</b> vence quem ficar com todas as cartas.';
+  $('tutorial').hidden = false;
+  mostrarPassoTutorial(-1);
+  return new Promise(resolve => { tutorial.fim = resolve; });
+}
+
+function mostrarPassoTutorial(i) {
+  tutorial.passo = i;
+  const regras = i < 0;
+  $('tutorial').classList.toggle('nas-regras', regras); // nas regras, o fundo todo escurece; nos botões, o anel faz isso
+  $('tutorial-regras').hidden = !regras;
+  $('tutorial-foco').hidden = regras;
+  $('tutorial-dica').hidden = regras;
+  if (regras) {
+    $('tutorial-regras').scrollTop = 0;
+    $('tutorial-entendi').focus({ preventScroll: true });
+    return;
+  }
+  const passo = PASSOS_TUTORIAL[i];
+  $('tutorial-passo').textContent = `${i + 1} de ${PASSOS_TUTORIAL.length}`;
+  $('tutorial-dica-titulo').textContent = passo.titulo;
+  $('tutorial-dica-texto').textContent = passo.texto;
+  $('tutorial-proximo').textContent = i === PASSOS_TUTORIAL.length - 1 ? 'Começar!' : 'Próximo';
+  posicionarFoco();
+  reanimar($('tutorial-dica'), 'surgindo');
+  reanimar($('tutorial-foco'), 'surgindo');
+  $('tutorial-proximo').focus({ preventScroll: true });
+}
+
+function avancarTutorial() {
+  if (tutorial.passo === null) return;
+  Sons.tocar('clique');
+  if (tutorial.passo < PASSOS_TUTORIAL.length - 1) mostrarPassoTutorial(tutorial.passo + 1);
+  else fecharTutorial();
+}
+
+function fecharTutorial() {
+  if (tutorial.passo === null) return;
+  tutorial.passo = null;
+  $('tutorial').hidden = true;
+  const fim = tutorial.fim;
+  tutorial.fim = null;
+  if (fim) fim();
+}
+
+// O anel fica em volta do botão do passo (a sombra enorme dele escurece o resto da tela) e a dica, ao lado,
+// onde couber: embaixo (computador), à direita (celular em pé, com os botões na lateral), em cima ou à esquerda.
+function posicionarFoco() {
+  const alvo = PASSOS_TUTORIAL[tutorial.passo].alvo().getBoundingClientRect();
+  const folga = 7;
+  Object.assign($('tutorial-foco').style, {
+    left: `${alvo.left - folga}px`,
+    top: `${alvo.top - folga}px`,
+    width: `${alvo.width + folga * 2}px`,
+    height: `${alvo.height + folga * 2}px`,
+  });
+  const dica = $('tutorial-dica');
+  const d = dica.getBoundingClientRect();
+  const margem = 10;
+  const distancia = 20;
+  const cx = alvo.left + alvo.width / 2;
+  const cy = alvo.top + alvo.height / 2;
+  let lado;
+  let x;
+  let y;
+  if (alvo.bottom + distancia + d.height <= innerHeight - margem) {
+    lado = 'abaixo'; x = cx - d.width / 2; y = alvo.bottom + distancia;
+  } else if (alvo.right + distancia + d.width <= innerWidth - margem) {
+    lado = 'direita'; x = alvo.right + distancia; y = cy - d.height / 2;
+  } else if (alvo.top - distancia - d.height >= margem) {
+    lado = 'acima'; x = cx - d.width / 2; y = alvo.top - distancia - d.height;
+  } else {
+    lado = 'esquerda'; x = alvo.left - distancia - d.width; y = cy - d.height / 2;
+  }
+  const limitar = (v, min, max) => Math.min(Math.max(v, min), max);
+  x = limitar(x, margem, innerWidth - d.width - margem);
+  y = limitar(y, margem, innerHeight - d.height - margem);
+  dica.style.left = `${x}px`;
+  dica.style.top = `${y}px`;
+  dica.dataset.lado = lado;
+  // o bico da dica aponta para o meio do botão
+  dica.style.setProperty('--bico-x', `${limitar(cx - x, 24, d.width - 24)}px`);
+  dica.style.setProperty('--bico-y', `${limitar(cy - y, 24, d.height - 24)}px`);
+}
+
+function montarTutorial() {
+  $('tutorial-entendi').addEventListener('click', () => { Sons.tocar('clique'); mostrarPassoTutorial(0); });
+  $('tutorial-proximo').addEventListener('click', avancarTutorial);
+  document.querySelectorAll('.tutorial-pular').forEach(botao => botao.addEventListener('click', fecharTutorial));
+  document.addEventListener('keydown', evento => {
+    if (tutorial.passo === null) return;
+    if (evento.key === 'Escape') { fecharTutorial(); return; }
+    if (evento.key !== 'Tab') return;
+    // o foco do teclado fica dentro do tutorial
+    const botoes = [...$('tutorial').querySelectorAll('button')].filter(botao => botao.offsetParent);
+    const i = botoes.indexOf(document.activeElement);
+    evento.preventDefault();
+    botoes[(i + (evento.shiftKey ? -1 : 1) + botoes.length) % botoes.length].focus();
+  });
+  window.addEventListener('resize', () => { if (tutorial.passo !== null && tutorial.passo >= 0) posicionarFoco(); });
 }
 
 // ---------- Sair da partida (pede confirmação com um segundo toque) ----------
@@ -1440,7 +1649,7 @@ function alternarAuto() {
   config.auto = !config.auto;
   atualizarControles();
   salvarPreferencias();
-  const aguardando = estado && !estado.fim && !el.continuar.hidden;
+  const aguardando = resultadoNaTela() && !estado.fim;
   if (!aguardando) return;
   if (config.auto) iniciarAvancoAutomatico();
   else pararAvancoAutomatico();
@@ -1497,7 +1706,6 @@ function carregarPreferencias() {
     if (salvas.dificuldade in DIFICULDADES) config.dificuldade = salvas.dificuldade;
     if (typeof salvas.som === 'boolean') config.som = salvas.som;
     if (typeof salvas.voz === 'boolean') config.voz = salvas.voz;
-    if (typeof salvas.auto === 'boolean') config.auto = salvas.auto;
     if (typeof salvas.radio === 'boolean') config.radio = salvas.radio;
     for (const chave of ['volMusica', 'volSons']) {
       if (Number.isInteger(salvas[chave]) && salvas[chave] >= 0 && salvas[chave] <= 5) config[chave] = salvas[chave];
@@ -1510,7 +1718,8 @@ function carregarPreferencias() {
 }
 
 function salvarPreferencias() {
-  try { localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(config)); } catch (e) { /* ignora */ }
+  const { auto, ...guardar } = config; // "avançar sozinho" não fica guardado: sempre começa desligado
+  try { localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(guardar)); } catch (e) { /* ignora */ }
 }
 
 // ---------- Eventos ----------
@@ -1518,6 +1727,7 @@ function salvarPreferencias() {
 preCarregarImagens();
 carregarPreferencias();
 montarZoom();
+montarTutorial();
 montarPainelVolume();
 atualizarControles();
 montarLeque($('leque'), CARTAS_DO_LEQUE);
@@ -1543,10 +1753,12 @@ $('botao-jogar').addEventListener('click', () => {
   iniciarPartida();
 });
 el.continuar.addEventListener('click', continuar);
-// Na revelação, um toque em qualquer ponto livre da mesa também avança
+// Depois da rodada, um toque num ponto livre da mesa adianta: na comparação, mostra a explicação;
+// na explicação (fora da placa), segue para a próxima rodada quando o botão já estiver liberado.
 el.tabuleiro.addEventListener('click', evento => {
-  if (el.revelacao.hidden || el.continuar.hidden || el.continuar.disabled || evento.target.closest('.carta, button')) return;
-  continuar();
+  if (evento.target.closest('.carta, button, .explicacao-placa')) return;
+  if (aoTocarComparacao) aoTocarComparacao();
+  else if (!el.explicacao.hidden && !el.continuar.disabled) continuar();
 });
 el.som.addEventListener('click', alternarSom);
 el.voz.addEventListener('click', alternarVoz);

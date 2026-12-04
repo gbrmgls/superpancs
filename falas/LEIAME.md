@@ -30,6 +30,8 @@ Cada fala tem `id`, `texto` e `audio` (o caminho do arquivo dentro da pasta de �
 - **Quantidade:** 20 falas por expressão para cada rival, 160 no total.
 - **Desenhos:** `img/rivais/<rival>-<expressao>.svg`.
 
+**Por enquanto, o rival não fala na partida** (decisão de dezembro de 2026: os balões poluíam a mesa). Ele só reage com o rosto: `pensando` na vez dele, `comemorando` ou `frustrado` na revelação. As falas dos rivais continuam no JSON, no roteiro e nos testes, para voltarem se um dia quiserem; até lá, gravá-las pode esperar.
+
 ## Narrador: `narrador.json` → `audio/narrador/`
 
 Há 14 eventos com 20 falas cada, 280 no total. Em `vitoria` e `derrota`, as falas são separadas pelo atributo escolhido (proteína, carboidrato, fibras, calorias), com 5 de cada.
@@ -56,11 +58,11 @@ O narrador fala primeiro, logo depois da revelação; o Tião comenta e o rival 
 
 Tem os mesmos 14 eventos do narrador, com 10 falas cada (140 no total), sem separar por atributo. As falas reagem ao evento, não a uma fala específica do narrador, então qualquer combinação funciona.
 
-**Ordem em toda rodada:** a faixa de plantão aparece; narrador → respiro → Tião → respiro → rival. Também falam os dois na abertura e no aviso de última rodada. Na rodada que encerra a partida, em vez do lance, os dois já falam do fim (`fim_vitoria`, `fim_derrota` ou `fim_empate`); na tela final só o rival fala. A faixa de plantão fica na tela até a pessoa seguir para a próxima rodada. Se ficar demorado, a regra está em `transmitir()` e `reagirRival()`, em `js/ui.js`.
+**Ordem em toda rodada:** o rival reage com o rosto e a faixa de plantão aparece; narrador → respiro → Tião. Enquanto isso, a mesa mostra a comparação e depois a explicação da rodada, cujo botão "Próxima rodada" só libera quando os dois terminam. Também falam os dois na abertura e no aviso de última rodada. Na rodada que encerra a partida, em vez do lance, os dois já falam do fim (`fim_vitoria`, `fim_derrota` ou `fim_empate`); na tela final ninguém fala, fica só a faixa. A faixa de plantão fica na tela até a pessoa seguir para a próxima rodada. Se ficar demorado, a regra está em `transmitir()`, em `js/ui.js`.
 
 ## Faixa de plantão: `bastidores.json`
 
-A faixa "Plantão" embaixo da mesa **não** mostra o que o narrador e o Tião falam: as falas deles aparecem no **radinho**, no canto da mesa: quem fala (Agrião Bueno à esquerda, Tião à direita) sobe de trás do rádio e se mexe, e o balão dele mostra o nome e a fala (o rádio balança enquanto a voz toca; sem gravação, pelo tempo mínimo de uma fala). Com o rádio desligado, os dois ficam calados e a rodada segue direto para o rival. Ela mostra textos da equipe de bastidores, com tom de boletim oficial de TV, um pouco burocrático: explica o que aconteceu e o que vem agora, sem repetir as falas.
+A faixa "Plantão" embaixo da mesa **não** mostra o que o narrador e o Tião falam: as falas deles aparecem no **radinho**, no canto da mesa: quem fala (Agrião Bueno à esquerda, Tião à direita) sobe de trás do rádio e se mexe, e o balão dele mostra o nome e a fala (o rádio balança enquanto a voz toca; sem gravação, pelo tempo mínimo de uma fala). Com o rádio desligado, os dois ficam calados e o botão "Próxima rodada" libera assim que a explicação aparece. Ela mostra textos da equipe de bastidores, com tom de boletim oficial de TV, um pouco burocrático: explica o que aconteceu e o que vem agora, sem repetir as falas.
 
 Os eventos são os mesmos do narrador, com 4 ou 5 textos cada. Os textos podem ter variáveis, trocadas pelos valores da rodada: `{rival}`, `{atributo}`, `{seguidas}`, `{vencedor}`, `{cesta}`, `{meu}` e `{dele}` (a lista está no próprio JSON). Esses textos não entram no roteiro de gravação.
 

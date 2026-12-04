@@ -1,6 +1,8 @@
 // Dados das 32 cartas do SuperPANCs, transcritos das imagens em imagens-cartas-superpancs/.
 // Valores numéricos: proteína, carboidrato e fibras em g/100g; calorias gastas em kcal/h.
-// As estrelas (1 a 3) são apenas visuais — a comparação usa o valor numérico.
+// As estrelas (1 a 3) dizem se o valor é baixo, médio ou alto perto das outras cartas; a comparação usa o número.
+// Três estrelas foram corrigidas em relação às cartas impressas (marcadas abaixo), para uma carta com mais
+// estrelas nunca perder no número para uma com menos (testes/explicacao.test.js confere isso).
 
 const ATRIBUTOS = [
   { chave: 'proteina',    nome: 'Proteína',        unidade: 'g/100g' },
@@ -40,7 +42,7 @@ const CARTAS = [
   carta(4,  7,  'Chicória',   'Capoeira',    'comum', [1.14, 2.76, 2.2,  600], [1, 2, 1, 3]),
   carta(5,  9,  'Rúcula',     'Futebol',     'comum', [2.48, 2.73, 3.44, 325], [2, 2, 1, 2]),
   carta(6,  11, 'Brócolis',   'Handebol',    'comum', [4.14, 4.99, 3.04, 750], [3, 2, 1, 3]),
-  carta(7,  13, 'Cebolinha',  'Zumba',       'comum', [1.66, 3.55, 2.39, 850], [1, 2, 1, 2]),
+  carta(7,  13, 'Cebolinha',  'Zumba',       'comum', [1.66, 3.55, 2.39, 850], [1, 2, 1, 3]), // calorias: 2★ na impressa
   carta(8,  15, 'Quiabo',     'Vôlei',       'comum', [1.77, 6.52, 4.08, 275], [1, 3, 2, 1]),
   carta(9,  17, 'Espinafre',  'Yoga',        'comum', [2.24, 4.17, 3.83, 300], [2, 2, 1, 2]),
   carta(10, 19, 'Pimentão',   'Boxe',        'comum', [1.04, 5.47, 1.59, 600], [1, 3, 1, 3]),
@@ -55,13 +57,13 @@ const CARTAS = [
   carta(17, 33, 'Caruru',             'Funcional',  'panc', [5.58, 6.31,  7.38, 700], [3, 3, 3, 3]),
   carta(18, 35, 'Serralha',           'Boxe',       'panc', [3.57, 2.42,  4.34, 600], [2, 1, 2, 3]),
   carta(19, 37, 'Dente-de-leão',      'Basquete',   'panc', [4.5,  2.15,  1.72, 600], [3, 1, 1, 3]),
-  carta(20, 39, 'Almeirão-roxo',      'Futebol',    'panc', [1.73, 4.5,   3.4,  325], [1, 2, 2, 2]),
+  carta(20, 39, 'Almeirão-roxo',      'Futebol',    'panc', [1.73, 4.5,   3.4,  325], [1, 2, 1, 2]), // fibras: 2★ na impressa
   carta(21, 41, 'Peixinho-da-horta',  'Zumba',      'panc', [4.14, 4.23, 13.21, 450], [3, 2, 3, 2]),
   carta(22, 43, 'Maria-gorda',        'Kickboxing', 'panc', [3.7,  2.94,  0.9,  750], [2, 2, 1, 3]),
   carta(23, 45, 'Beldroega',          'Capoeira',   'panc', [1.27, 1.83,  2.76, 600], [1, 1, 1, 3]),
   carta(24, 47, 'Ora-pro-nóbis',      'Musculação', 'panc', [2.1,  2.65,  3.88, 300], [2, 1, 2, 2], true),
   carta(25, 49, 'Capuchinha',         'Vôlei',      'panc', [5,    5.17,  4.46, 275], [3, 2, 2, 1]),
-  carta(26, 51, 'Bertalha',           'Natação',    'panc', [2.01, 1.31,  2.02, 600], [2, 1, 1, 2]),
+  carta(26, 51, 'Bertalha',           'Natação',    'panc', [2.01, 1.31,  2.02, 600], [2, 1, 1, 3]), // calorias: 2★ na impressa
   carta(27, 53, 'Major-gomes',        'Handebol',   'panc', [1.04, 2.28,  1.48, 750], [1, 1, 1, 3]),
   carta(28, 55, 'Taioba',             'Judô',       'panc', [3.05, 4.12,  3.89, 750], [2, 2, 2, 3]),
   carta(29, 57, 'Jambu',              'Jiu-Jitsu',  'panc', [3.85, 4.37,  6.53, 850], [3, 2, 2, 3]),
