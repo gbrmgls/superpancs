@@ -257,23 +257,26 @@
     <!-- Camada onde as cartas são desenhadas e se movem por cima do tabuleiro -->
     <div id="camada-cartas" class="camada-cartas"></div>
 
+    <!-- No resultado da rodada, o resto da mesa (rival, cesta, pilhas) escurece: ficam em destaque só as duas
+         cartas, a comparação, os botões e o narrador e o Tião -->
+    <div id="foco-fundo" class="foco-fundo" aria-hidden="true" hidden></div>
+
     <!-- Entrada da Super PANC: a mesa escurece, raios atrás da carta e o letreiro no alto -->
     <div id="st-fundo" class="st-fundo" aria-hidden="true" hidden><div class="st-raios"></div></div>
     <p id="st-letreiro" class="st-letreiro" aria-hidden="true" hidden>Super PANC!</p>
 
-    <!-- Revelação: comparação dos valores no centro da mesa (quem leva fica para a explicação; #mensagem é só para leitores de tela) -->
-    <!-- Resultado da rodada: o máximo em desenho (mascotes, ícones, cesta); o texto completo vai em #detalhe, para leitores de tela -->
+    <!-- Revelação: comparação dos valores no centro da mesa e, embaixo, quem ganhou ("Você ganhou!", com som);
+         o texto completo vai em #detalhe, para leitores de tela -->
     <section id="revelacao" class="revelacao" aria-labelledby="mensagem" aria-describedby="detalhe" hidden>
       <p id="mensagem" class="so-leitor"></p>
       <div class="comparacao" aria-hidden="true">
         <span class="comparacao-titulo">
-          <img id="quem-escolheu" class="quem-escolheu" alt="" hidden>
           <svg class="icone-atributo" viewBox="0 0 24 24"><use id="icone-atributo" href="#i-proteina"></use></svg>
           <span id="comparacao-titulo"></span>
         </span>
         <div id="lado-rival" class="lado"><span class="quem"><img alt=""></span><span class="valor"></span><span class="barra"><i></i></span></div>
         <div id="lado-jogador" class="lado"><span class="quem"><img alt=""></span><span class="valor"></span><span class="barra"><i></i></span></div>
-        <span id="diferenca" class="dif"></span>
+        <span id="veredito" class="veredito"></span>
       </div>
       <!-- com a explicação fechada (X), a mesa fica à vista com estes dois botões -->
       <div id="revelacao-acoes" class="revelacao-acoes" hidden>
@@ -314,7 +317,8 @@
     </section>
     <!-- Radinho da transmissão: quando o narrador (Agrião Bueno, à esquerda) ou o Tião da Xepa (à direita) falam,
          ele sobe de trás do rádio e se mexe, o rádio balança e o balão de quem fala abre para o lado dele.
-         Um toque no rádio liga ou desliga os dois (o plantão e o rival continuam). -->
+         No celular em pé, eles aparecem grandes no bloco #cabine, embaixo da tela, e o rádio fica no canto.
+         Um toque no rádio liga ou desliga os dois. -->
     <div id="radio" class="radio">
       <div class="locutor locutor-narrador" aria-hidden="true">
         <svg viewBox="0 0 120 130"><g stroke="#1A1A1A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -399,15 +403,19 @@
         </svg>
       </button>
     </div>
-    <!-- Avisos de vez só para leitores de tela (na tela, a vez é indicada pelas próprias cartas) -->
-    <!-- Faixa de plantão da TV (textos dos bastidores; narrador e Tião são só voz);
-         o resultado para leitores de tela vai em #anuncio -->
-    <div id="narrador" class="faixa-tv" aria-hidden="true" hidden>
-      <span class="faixa-tv-tag"><span>Plantão</span></span>
-      <span class="faixa-tv-texto"><span id="narrador-texto"></span></span>
-    </div>
+    <!-- Avisos de vez e o resultado, só para leitores de tela (na tela, a vez é indicada pelas próprias cartas) -->
     <p id="anuncio" class="so-leitor" aria-live="polite"></p>
   </div>
+  </div>
+
+  <!-- Celular em pé: quando o narrador e o Tião falam, os dois aparecem grandes na parte de baixo da tela, como
+       num anime (quem fala fica na frente, com as linhas de ação atrás), cobrindo os botões e o rádio.
+       Os desenhos são copiados do rádio (js/ui.js). Um toque pula a fala. No computador, fica escondido. -->
+  <div id="cabine" class="cabine">
+    <span class="cabine-ao-vivo" aria-hidden="true">Ao vivo</span>
+    <div class="cabine-pessoa cabine-narrador" aria-hidden="true"></div>
+    <div class="cabine-pessoa cabine-comentarista" aria-hidden="true"></div>
+    <p class="cabine-fala" aria-live="polite"><b id="cabine-quem" class="cabine-quem"></b><span id="cabine-texto"></span></p>
   </div>
 </main>
 

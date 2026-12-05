@@ -840,17 +840,6 @@ h1 { margin: 0; font-weight: 400; }
 }
 .comparacao-titulo > * { transform: skewX(12deg); }
 .icone-atributo { width: 1em; height: 1em; flex-shrink: 0; color: var(--milho); }
-/* rosto do rival no título: foi ele quem escolheu o atributo */
-.quem-escolheu {
-  width: 34px;
-  height: 34px;
-  margin: -8px 0 -8px -12px;
-  border-radius: 50%;
-  border: 2px solid var(--tinta);
-  background: var(--creme);
-  object-fit: cover;
-  object-position: center 20%;
-}
 /* No painel, cada lado mostra o desenho da carta no lugar do nome. Com as cartas lado a lado, você vem
    primeiro; no celular em pé (empilhado), o rival fica em cima, como na mesa. */
 .comparacao { display: flex; flex-direction: column; }
@@ -863,7 +852,10 @@ h1 { margin: 0; font-weight: 400; }
 .revelacao.compacta .lado { margin-top: 0; gap: 2px 8px; grid-template-columns: 34px minmax(0, 1fr); }
 .revelacao.compacta .quem { width: 34px; height: 34px; }
 .revelacao.compacta .valor { font-size: 22px; }
-.revelacao.compacta .dif { grid-column: 1 / -1; margin-top: 6px; }
+.revelacao.compacta .veredito { grid-column: 1 / -1; margin-top: 10px; }
+/* (com a explicação fechada: os dois botões numa linha só, para não chegar nos controles do canto) */
+.revelacao.compacta .revelacao-acoes { flex-wrap: nowrap; margin-top: 10px; }
+.revelacao.compacta .revelacao-acoes .botao { flex: 1 1 0; min-width: 0; font-size: 15px; padding: 8px 6px; }
 /* Com a explicação fechada (X): embaixo da comparação, abrir de novo ou seguir */
 .revelacao-acoes { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; margin-top: 4px; }
 .revelacao-acoes .botao { flex: 1 1 auto; }
@@ -902,26 +894,81 @@ h1 { margin: 0; font-weight: 400; }
 .perde .valor { color: #C9D2E0; }
 .empata .barra i { background: var(--empate); }
 .empata .valor { color: var(--milho); }
-.dif {
+/* Quem ganhou: um carimbo que bate no painel ("Você ganhou!" em verde, "Seu Zé ganhou!" em vermelho,
+   "Empate!" em laranja, com a seta para a cesta), junto com o som de vitória ou derrota (js/ui.js, TEMPO.veredito).
+   Depois de bater: na vitória, brilho e estrelinhas; na derrota, ele murcha; no empate, balança. */
+.veredito {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px 8px;
   width: max-content;
   max-width: 100%;
   margin: 14px auto 0;
-  background: var(--milho);
-  color: var(--tinta);
-  font: 700 14px var(--fonte-texto);
-  padding: 4px 14px;
-  border-radius: 999px;
+  padding: 5px 16px 6px;
+  border: 3px solid var(--tinta);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 var(--tinta);
+  color: #fff;
+  font: 400 21px/1 var(--fonte-display);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .3);
+  rotate: -3deg;
+  overflow: visible;
+  animation: veredito-bate .5s cubic-bezier(.2, .9, .3, 1.35) .3s both;
 }
-.dif b { font: 400 20px/1 var(--fonte-display); }
-.dif .seta { font-size: 16px; }
+.veredito b { font-weight: 400; white-space: nowrap; }
+.veredito.vitoria { background: var(--vitoria); animation-name: veredito-bate, veredito-brilha; animation-duration: .5s, 1.1s; animation-delay: .3s, .8s; animation-timing-function: cubic-bezier(.2, .9, .3, 1.35), ease-in-out; animation-iteration-count: 1, infinite; animation-direction: normal, alternate; }
+.veredito.derrota { background: var(--derrota); animation-name: veredito-bate, veredito-murcha; animation-duration: .5s, .7s; animation-delay: .3s, .85s; animation-timing-function: cubic-bezier(.2, .9, .3, 1.35), ease-in-out; animation-fill-mode: both, forwards; }
+.veredito.empate { background: var(--empate); color: var(--tinta); text-shadow: none; animation-name: veredito-bate, veredito-balanca; animation-duration: .5s, .8s; animation-delay: .3s, .8s; animation-timing-function: cubic-bezier(.2, .9, .3, 1.35), ease-in-out; animation-fill-mode: both, none; }
+@keyframes veredito-bate {
+  0%   { opacity: 0; scale: 2.6; rotate: -14deg; }
+  55%  { opacity: 1; scale: .9; rotate: -2deg; }
+  78%  { scale: 1.06; }
+  100% { opacity: 1; scale: 1; rotate: -3deg; }
+}
+@keyframes veredito-brilha {
+  from { box-shadow: 0 4px 0 var(--tinta), 0 0 0 0 rgba(63, 191, 79, 0); }
+  to   { box-shadow: 0 4px 0 var(--tinta), 0 0 18px 6px rgba(255, 201, 60, .75); }
+}
+@keyframes veredito-murcha {
+  0%   { rotate: -3deg; translate: 0 0; }
+  30%  { rotate: 5deg; }
+  55%  { rotate: 1deg; }
+  100% { rotate: 3deg; translate: 0 3px; }
+}
+@keyframes veredito-balanca {
+  0%, 100% { rotate: -3deg; }
+  25%      { rotate: 3deg; }
+  50%      { rotate: -4deg; }
+  75%      { rotate: 2deg; }
+}
+/* estrelinhas da vitória, piscando nos cantos */
+.veredito.vitoria::before, .veredito.vitoria::after {
+  content: '✦';
+  position: absolute;
+  color: var(--milho);
+  -webkit-text-stroke: 1.5px var(--tinta);
+  font: 400 22px/1 var(--fonte-display);
+  opacity: 0;
+  pointer-events: none;
+  animation: veredito-estrela 1.4s ease-out .75s infinite;
+}
+.veredito.vitoria::before { left: -14px; top: -15px; }
+.veredito.vitoria::after { right: -13px; bottom: -13px; font-size: 17px; animation-delay: 1.1s; }
+@keyframes veredito-estrela {
+  0%       { opacity: 0; transform: scale(.2) rotate(0); }
+  30%      { opacity: 1; transform: scale(1.25) rotate(90deg); }
+  60%, 100% { opacity: 0; transform: scale(.5) rotate(180deg); }
+}
+.veredito .seta { font-size: 18px; text-shadow: none; }
 .icone-cesta { width: 34px; height: 27px; }
 .icone-super { width: 26px; height: 26px; color: var(--lona); }
-.dif-empate b { font-size: 26px; }
-/* cartas que vieram da cesta para o vencedor */
-.da-cesta { display: flex; align-items: center; gap: 2px; margin-left: 6px; padding-left: 10px; border-left: 2px solid rgba(0, 0, 0, .25); }
+/* cartas que vieram da cesta para o vencedor: numa linha própria, embaixo de "Você ganhou!" */
+.da-cesta { flex-basis: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: .8em; }
 @keyframes encher { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes subir { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
@@ -1336,6 +1383,19 @@ h1 { margin: 0; font-weight: 400; }
 .carta.virada .face-frente::after { display: none; }
 @keyframes holo { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 
+/* Resultado da rodada: o resto da mesa (rival, cesta, pilhas) escurece por baixo das duas cartas, da comparação
+   e do rádio; o placar e a lona também apagam um pouco. Os controles continuam à vista. */
+.foco-fundo {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  background: rgba(6, 22, 12, .68);
+  pointer-events: none; /* (um toque continua pulando a etapa) */
+  animation: aparecer .35s ease-out both;
+}
+.tela-jogo .placar, .tela-jogo .lona { transition: filter .35s; }
+.tela-jogo.focando .placar, .tela-jogo.focando .lona { filter: brightness(.45) saturate(.7); }
+
 /* Entrada: mesa escura, raios girando atrás da carta, letreiro no alto */
 .st-fundo {
   position: absolute;
@@ -1434,7 +1494,7 @@ h1 { margin: 0; font-weight: 400; }
 /* nas faixas já escritas em maiúsculas e espaçadas, a etiqueta acompanha */
 .comparacao-titulo .super-panc { font-weight: inherit; letter-spacing: inherit; }
 
-/* Faixa de plantão da TV (textos dos bastidores), na parte de baixo da mesa */
+/* Faixa de plantão da TV (texto dos bastidores sobre o fim da partida), na tela final */
 .faixa-tv {
   position: absolute;
   z-index: 38;
@@ -1490,7 +1550,6 @@ h1 { margin: 0; font-weight: 400; }
 /* (seletor mais forte: no celular, a faixa da mesa muda de lugar) */
 .fim-lado .faixa-fim { position: relative; inset: auto; width: max-content; max-width: 100%; margin: 0; align-self: center; }
 .faixa-fim .faixa-tv-texto { font-size: 22px; }
-.tela-jogo .faixa-tv { max-width: calc(100% - 2 * (var(--radio-grupo) + 18px) - 16px); } /* não passa por cima do rádio */
 
 /* Radinho da transmissão, no canto de baixo da mesa: balança e solta ondas quando o narrador ou o Tião falam.
    Os dois ficam escondidos atrás do rádio e sobem quando falam: Agrião Bueno à esquerda, Tião à direita. */
@@ -1624,6 +1683,9 @@ h1 { margin: 0; font-weight: 400; }
 @keyframes narrador-gesto { from { transform: rotate(-16deg); } to { transform: rotate(10deg); } }
 @keyframes tiao-pastel { 0%, 40% { transform: rotate(0); } 100% { transform: rotate(24deg); } } /* leva o pastel à boca */
 
+/* Bloco do narrador e do Tião no celular em pé (no computador, eles saem de trás do rádio): veja @media (max-width: 700px) */
+.cabine { display: none; }
+
 /* Balões: cada um abre para o lado de quem fala, com o bico apontando para ele.
    Agrião Bueno: placa de TV (retângulo azul-escuro, texto branco). Tião: papel de feira, torto e escrito à mão. */
 .radio-fala {
@@ -1747,6 +1809,32 @@ h1 { margin: 0; font-weight: 400; }
 .carta.voando { z-index: 30; }
 /* celular em pé: as duas cartas lado a lado no meio, por cima da cesta (2) — menos voando ou na entrada da Super PANC */
 .carta.ao-lado:not(.voando):not(.em-destaque) { z-index: 3; }
+/* no resultado, as duas cartas ficam acima da mesa escurecida (31) e abaixo do painel de comparação (35) */
+.focando .camada-cartas .carta.em-foco { z-index: 33; }
+/* Etiqueta do dono da carta ("Você", "Seu Zé"): só com as duas cartas lado a lado no meio (celular em pé),
+   que ficam longe da sacola e da banca; não encolhe junto com a carta */
+.dono-carta { display: none; }
+.carta.ao-lado .dono-carta {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 2;
+  translate: -50% -66%;
+  scale: calc(1 / var(--escala-carta, 1));
+  transform: skewX(-12deg);
+  padding: 3px 14px 4px;
+  background: var(--tinta);
+  color: var(--creme);
+  font: 400 15px/1 var(--fonte-display);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .35);
+  pointer-events: none;
+  animation: aparecer .3s ease-out both;
+}
+.carta.ao-lado.do-jogador .dono-carta { color: var(--milho); }
 .carta-escala { position: absolute; inset: 0; perspective: 1400px; transition: transform .2s ease-out; }
 .carta-interna { position: absolute; inset: 0; transform-style: preserve-3d; }
 .carta.virada .carta-interna { transform: rotateY(180deg); }
@@ -2352,18 +2440,123 @@ h1 { margin: 0; font-weight: 400; }
 
 @media (max-width: 700px) {
   .tela-feira { --lona-h: 44px; --gomo: 14px; --listra: 36px; padding: calc(var(--lona-h) + var(--gomo) + 14px) 16px 24px; }
-  .faixa-tv { left: 64px; right: 10px; bottom: 10px; width: auto; max-width: none; } /* ao lado dos controles */
-  .tela-jogo .faixa-tv { max-width: none; }
-  /* rádio no canto de baixo à direita, em cima da faixa de plantão; o balão abre para a esquerda */
-  .tabuleiro { --radio-w: 56px; --locutor-w: 58px; --radio-grupo: 126px; }
-  .radio { left: auto; right: 8px; bottom: 84px; } /* acima da faixa de plantão, mesmo com 3 linhas */
-  /* na borda direita da tela, os dois balões se alinham à direita; o bico continua apontando para quem fala */
-  .radio-fala { width: min(220px, 62vw) !important; padding: 12px 10px 8px !important; font-size: 13px !important; }
-  .radio-fala.do-narrador { left: auto; right: 0; }
-  .radio-fala.do-narrador::before, .radio-fala.do-narrador::after { left: auto; right: calc(var(--radio-grupo) - var(--locutor-w) * .42 - 8px); }
-  .radio-fala.do-narrador::after { margin-left: 0; margin-right: 4px; }
-  .radio-fala.do-comentarista { font-size: 14px !important; }
-  .radio-fala b { font-size: 12px !important; top: -12px; }
+  /* Narrador e Tião grandes, como num anime: o bloco sobe e cobre a parte de baixo da tela (os botões e o
+     rádio) enquanto eles falam. Os dois ficam no palco; quem fala vem para a frente, aceso, com as linhas de
+     ação atrás, e o outro fica no escuro. Embaixo, a caixa da fala com o nome de quem fala. */
+  .cabine {
+    --cabine-h: clamp(210px, 32dvh, 290px);
+    --foco-x: 27%;
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70; /* acima da lona (50) e dos controles (60) */
+    height: calc(var(--cabine-h) + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    background: radial-gradient(ellipse 70% 90% at var(--foco-x) 40%, #35507F 0%, #1A2A4A 55%, #0C1426 100%);
+    border-top: 4px solid var(--tinta);
+    box-shadow: 0 -6px 0 var(--lona), 0 -10px 30px rgba(0, 0, 0, .45);
+    visibility: hidden;
+    transform: translateY(calc(100% + 12px));
+    transition: transform .3s ease-in, visibility 0s .3s;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cabine.no-ar { visibility: visible; transform: none; transition: transform .38s cubic-bezier(.2, .9, .3, 1.12); }
+  .cabine.fala-comentarista { --foco-x: 73%; }
+  /* linhas de ação (como nos animes) convergindo para quem fala */
+  .cabine::before {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    background: repeating-conic-gradient(from 0deg at calc(var(--foco-x) * .6 + 20%) 42%, rgba(255, 255, 255, .17) 0deg 1.4deg, transparent 1.4deg 7deg);
+    -webkit-mask: radial-gradient(circle at calc(var(--foco-x) * .6 + 20%) 42%, transparent 14%, #000 55%);
+    mask: radial-gradient(circle at calc(var(--foco-x) * .6 + 20%) 42%, transparent 14%, #000 55%);
+    pointer-events: none;
+  }
+  .cabine.falando::before { animation: linhas-anime .24s steps(2, jump-none) infinite; }
+  @keyframes linhas-anime { 50% { transform: rotate(2deg) scale(1.03); } }
+  .cabine-ao-vivo {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    z-index: 4;
+    translate: -50% 0;
+    transform: skewX(-12deg);
+    padding: 3px 10px;
+    background: var(--lona);
+    border: 2px solid var(--tinta);
+    color: #fff;
+    font: 800 10px/1.2 var(--fonte-texto);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .cabine-ao-vivo::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #fff; vertical-align: 0; animation: no-ar 1.2s steps(2, jump-none) infinite; }
+  .cabine-pessoa {
+    position: absolute;
+    bottom: 46px;
+    width: min(54vw, calc(var(--cabine-h) * .92));
+    z-index: 1;
+    filter: brightness(.35) saturate(.5);
+    transform: translateY(10%) scale(.86);
+    transition: filter .25s, transform .3s cubic-bezier(.2, .9, .3, 1.3);
+  }
+  .cabine-narrador { left: -4%; transform-origin: 30% 100%; }
+  .cabine-comentarista { right: -4%; transform-origin: 70% 100%; }
+  .fala-narrador .cabine-narrador, .fala-comentarista .cabine-comentarista { z-index: 2; filter: none; transform: none; }
+  .cabine-pessoa.entrando svg { animation: pessoa-entra .35s cubic-bezier(.2, .9, .3, 1.4); }
+  @keyframes pessoa-entra { from { transform: scale(1.18) rotate(-3deg); } to { transform: none; } }
+  .cabine-pessoa svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35)); }
+  .cabine-pessoa svg g { transform-box: view-box; }
+  .cabine-narrador .p-braco { transform-origin: 90px 108px; }
+  .cabine-comentarista .p-braco { transform-origin: 24px 124px; }
+  .cabine.falando.fala-narrador .cabine-narrador .p-cabeca,
+  .cabine.falando.fala-comentarista .cabine-comentarista .p-cabeca { animation: locutor-cabeca .6s ease-in-out infinite alternate; }
+  .cabine.falando.fala-narrador .cabine-narrador .p-boca,
+  .cabine.falando.fala-comentarista .cabine-comentarista .p-boca { animation: locutor-boca .17s ease-in-out infinite alternate; }
+  .cabine.falando.fala-narrador .cabine-narrador .p-braco { animation: narrador-gesto .45s ease-in-out infinite alternate; }
+  .cabine.falando.fala-comentarista .cabine-comentarista .p-braco { animation: tiao-pastel .8s ease-in-out infinite alternate; }
+  .cabine-fala {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 3;
+    min-height: 84px;
+    margin: 0;
+    padding: 18px 14px 12px;
+    display: flex;
+    align-items: center;
+    background: var(--creme);
+    color: var(--tinta);
+    border: 3px solid var(--tinta);
+    border-radius: 14px;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, .45);
+    font: 700 16px/1.3 var(--fonte-texto);
+  }
+  .cabine-fala.surgindo > span { animation: fala-surge .3s ease-out; }
+  @keyframes fala-surge { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .cabine-quem {
+    position: absolute;
+    top: -15px;
+    left: 14px;
+    transform: skewX(-12deg);
+    padding: 2px 12px 3px;
+    background: var(--lona);
+    color: #fff;
+    border: 2.5px solid var(--tinta);
+    font: 400 16px/1.2 var(--fonte-display);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .fala-comentarista .cabine-quem { left: auto; right: 14px; background: var(--milho); color: var(--tinta); }
+
+  /* rádio sozinho no canto de baixo à direita (o narrador e o Tião aparecem grandes no bloco #cabine) */
+  .tabuleiro { --radio-w: 56px; --locutor-w: 58px; --radio-grupo: 56px; }
+  .radio { left: auto; right: 6px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .radio .locutor, .radio .radio-fala { display: none; }
   .radio-ondas i { width: 18px; height: 18px; border-width: 3px; right: -8px; }
   .radio-notas i { font-size: 16px; }
   .radio-notas i + i { font-size: 14px; }
@@ -2434,12 +2627,13 @@ h1 { margin: 0; font-weight: 400; }
   }
   .slot-computador { grid-row: 1; grid-column: 2; }
   .slot-jogador { grid-row: 3; grid-column: 2; align-self: start; }
-  .adversario { grid-row: 1; grid-column: 1; justify-self: center; align-self: start; margin-top: 6px; }
+  /* o rosto do rival fica à direita, em cima de onde a carta dele para quando as duas vêm para o meio */
+  .adversario { grid-row: 1; grid-column: 3; justify-self: center; align-self: start; margin-top: 6px; }
   .etiqueta { font-size: 11px; padding: 2px 8px; bottom: -12px; }
   .etiqueta small { display: none; }
   .retrato { border-radius: 14px; border-width: 3px; box-shadow: 0 4px 0 var(--tinta); }
   .pilha-area { gap: 6px; }
-  .pilha-area-computador { grid-row: 1; grid-column: 3; justify-self: center; align-self: center; margin: 0; }
+  .pilha-area-computador { grid-row: 1; grid-column: 1; justify-self: center; align-self: center; margin: 0; }
   .pilha-area-jogador { grid-row: 3; grid-column: 3; justify-self: center; align-self: center; }
   .empate-area { grid-row: 2; grid-column: 1 / 3; justify-self: start; align-self: end; margin-left: 4px; gap: 2px; }
   .vs { grid-row: 2; grid-column: 1 / -1; font-size: 34px; -webkit-text-stroke-width: 6px; }
@@ -2475,13 +2669,11 @@ h1 { margin: 0; font-weight: 400; }
   .comparacao-titulo { font-size: 16px; padding: 2px 12px; border-width: 2px; }
   .lado { margin-top: 6px; gap: 2px 10px; grid-template-columns: 40px minmax(0, 1fr); }
   .quem { width: 40px; height: 40px; border-width: 2px; }
-  .quem-escolheu { width: 26px; height: 26px; margin: -6px 0 -6px -8px; }
   .icone-cesta { width: 26px; height: 21px; }
-  .dif b { font-size: 15px; }
   .valor { font-size: 26px; }
   .valor small { font-size: 11px; }
   .barra { height: 9px; }
-  .dif { margin-top: 8px; font-size: 11px; padding: 2px 10px; }
+  .veredito { font-size: 20px; padding: 4px 14px 5px; border-width: 2.5px; box-shadow: 0 3px 0 var(--tinta); }
   .botao-continuar { font-size: 16px; padding: 5px 18px 7px; border-width: 3px; box-shadow: 0 4px 0 var(--tinta); }
 
   .anuncio-vez-faixa { min-width: 0; width: calc(100% - 20px); margin: 0 10px; padding: 9px 16px 10px; gap: 4px; border-width: 3px; }
@@ -2547,7 +2739,6 @@ h1 { margin: 0; font-weight: 400; }
 /* Celular deitado: como no computador (lado a lado), mas bem compacto */
 @media (orientation: landscape) and (max-height: 520px) {
   .tela-feira { --lona-h: 34px; --gomo: 12px; --listra: 30px; padding: calc(var(--lona-h) + var(--gomo) + 10px) 20px 16px; }
-  .faixa-tv { bottom: 6px; }
   .tabuleiro { --radio-w: 54px; --locutor-w: 54px; --radio-grupo: 122px; }
   .radio { left: 10px; bottom: 6px; }
   .radio-fala { padding: 11px 10px 7px !important; font-size: 12px !important; }
@@ -2642,12 +2833,10 @@ h1 { margin: 0; font-weight: 400; }
   .comparacao-titulo { font-size: 15px; padding: 2px 10px; }
   .lado { margin-top: 4px; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 8px; }
   .quem { width: 34px; height: 34px; border-width: 2px; }
-  .quem-escolheu { width: 24px; height: 24px; margin: -6px 0 -6px -8px; }
   .icone-cesta { width: 24px; height: 19px; }
-  .dif b { font-size: 14px; }
   .valor { font-size: 24px; }
   .barra { height: 8px; }
-  .dif { margin-top: 6px; font-size: 10px; }
+  .veredito { margin-top: 8px; font-size: 16px; padding: 3px 10px 4px; border-width: 2.5px; box-shadow: 0 3px 0 var(--tinta); }
   .botao-continuar { font-size: 14px; padding: 4px 14px 6px; border-width: 3px; box-shadow: 0 3px 0 var(--tinta); }
   .anuncio-vez-faixa { min-width: min(420px, 100%); padding: 8px 26px 9px; gap: 3px; border-width: 3px; }
   .anuncio-vez-faixa b { font-size: 26px; }

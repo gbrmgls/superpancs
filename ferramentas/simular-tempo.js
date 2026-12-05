@@ -14,7 +14,7 @@ const TEMPO = {
   computadorPensa: 2.4, // o rival "pensa", com o aviso "Vez do Seu Zé jogar" na mesa (ele não fala)
   mostrarRival: 1.5,    // na vez do rival, a pessoa toca na carta dele para virar (com o avanço automático, 1,5 s)
   revelar: 0.7,         // carta do rival levantando e virando
-  // cartas paradas (1,2 s), comparação com a faixa de plantão (2 s), narrador (~1,9 s) + respiro + Tião (~2,2 s),
+  // cartas paradas (1,2 s), comparação com "Você ganhou!" (2 s), narrador (~1,9 s) + respiro + Tião (~2,2 s),
   // e só então a explicação: ~5 s para ler e tocar em "Próxima rodada" (o avanço automático espera 6 s)
   resultado: 1.2 + 2 + 4.8 + 5,
   recolher: 1.52,       // cartas indo para a pilha do vencedor + compra da rodada seguinte (2 × (0,65 + 0,11))

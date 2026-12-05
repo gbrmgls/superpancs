@@ -134,15 +134,57 @@ const Sons = (() => {
     ruido(ctx, 0, 0.9, { freq: 500, q: 0.7, volume: 0.05, ataque: 0.15 });
   }
 
+  // Trombone triste: cada nota escorrega um pouco para baixo, e a última fica longa e tremida ("uó, uó, uó, uóóó").
+  function trombone(ctx, notas, passo, volume = 0.09) {
+    notas.forEach((f, i) => {
+      const ultima = i === notas.length - 1;
+      const t = ctx.currentTime + i * passo;
+      const duracao = ultima ? passo * 3 : passo * 0.9;
+      const osc = ctx.createOscillator();
+      const filtro = ctx.createBiquadFilter();
+      const ganho = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * (ultima ? 0.93 : 0.97), t + duracao);
+      if (ultima) {
+        const tremido = ctx.createOscillator();
+        const profundidade = ctx.createGain();
+        tremido.frequency.value = 6;
+        profundidade.gain.value = f * 0.03;
+        tremido.connect(profundidade).connect(osc.frequency);
+        tremido.start(t + passo * 0.5);
+        tremido.stop(t + duracao + 0.05);
+      }
+      filtro.type = 'lowpass';
+      filtro.frequency.value = 1100;
+      filtro.Q.value = 2;
+      ganho.gain.setValueAtTime(0.0001, t);
+      ganho.gain.exponentialRampToValueAtTime(volume, t + 0.04);
+      ganho.gain.setValueAtTime(volume, t + duracao * 0.7);
+      ganho.gain.exponentialRampToValueAtTime(0.0001, t + duracao);
+      osc.connect(filtro).connect(ganho).connect(saida(ctx));
+      osc.start(t);
+      osc.stop(t + duracao + 0.05);
+    });
+  }
+
   const melodia = (ctx, notas, passo, opcoes) =>
     notas.forEach((f, i) => nota(ctx, f, i * passo, passo * 2.2, opcoes));
 
   const efeitos = {
     clique:      ctx => nota(ctx, 880, 0, 0.08, { volume: 0.12 }),
     virar:       ctx => sopro(ctx, 0, 0.22),
-    vitoria:     ctx => melodia(ctx, [523, 659, 784], 0.09),
-    derrota:     ctx => melodia(ctx, [392, 311], 0.14, { volume: 0.15 }),
-    empate:      ctx => melodia(ctx, [494, 494], 0.12, { volume: 0.14 }),
+    // quem ganhou a rodada (junto com o "Você ganhou!" no painel): fanfarra com a torcida, trombone triste
+    // ou um "hum?" do empate
+    vitoria:     ctx => {
+      melodia(ctx, [523, 659, 784], 0.08, { tipo: 'square', volume: 0.06 });
+      [523, 659, 784, 1047].forEach(f => nota(ctx, f, 0.26, 0.75, { tipo: 'triangle', volume: 0.1 }));
+      nota(ctx, 1568, 0.26, 0.5, { tipo: 'square', volume: 0.035 });
+      ruido(ctx, 0.26, 0.5, { tipo: 'highpass', freq: 6500, volume: 0.05 });
+      torcida(ctx, 0.2, 1.3, 0.07);
+    },
+    derrota:     ctx => trombone(ctx, [294, 277, 262, 247], 0.3),
+    empate:      ctx => melodia(ctx, [494, 440, 494], 0.13, { volume: 0.14 }),
     // vinheta do Super Trunfo: fanfarra subindo, acorde final e prato
     superTrunfo: ctx => {
       melodia(ctx, [392, 523, 659, 784], 0.09, { tipo: 'square', volume: 0.08 });

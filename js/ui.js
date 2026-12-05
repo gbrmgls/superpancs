@@ -13,8 +13,8 @@ const TEMPO = {
   afastar: 320,        // cartas abrindo espaço para a comparação no centro
   anuncioVez: 2000,    // na sua vez, o aviso grande "Sua vez de jogar" fica isso na mesa (depois, fica a dica)
   revelarSozinho: 1500, // avançar sozinho ligado: a carta do rival vira sozinha isso depois de ele escolher
-  verResultado: 2000,  // a comparação e a faixa de plantão, antes de o narrador falar (um toque na mesa pula)
-  semRadio: 2000,      // com o rádio desligado, o tempo de ler a faixa de plantão no lugar das falas (um toque pula)
+  verResultado: 2000,  // a comparação com "Você ganhou!", antes de o narrador falar (um toque na mesa pula)
+  veredito: 380,       // quando o "Você ganhou!" bate no painel (a animação no CSS) e o som de vitória ou derrota toca
   superTrunfo: 1900,   // Ora-pro-nóbis parada no centro, com raios e letreiro
   stEntrar: 520,       // carta indo para o centro (e voltando) na entrada do Super Trunfo
   recolher: 650,       // cartas indo para a pilha do vencedor ou para o monte de empate
@@ -22,7 +22,7 @@ const TEMPO = {
   autoAvancar: 6000,   // avançar sozinho: tempo de ler a explicação, contado depois que a transmissão termina
   narrador: 1200,      // o balão do rádio ainda fica isso na tela depois de narrador e Tião terminarem
   respiro: 700,        // pausa entre uma fala e o que vem depois (outra fala, uma carta)
-  semVoz: 1200,        // tempo mínimo de cada fala do narrador e do Tião (sem voz, é o tempo de ler a faixa)
+  semVoz: 1200,        // tempo mínimo de cada fala do narrador e do Tião (sem gravação, é o tempo de ler o balão)
   porLetra: 45,        // sem voz, cada letra do balão dá mais esse tempo de leitura (até leituraMax)
   leituraMax: 4500,
 };
@@ -75,8 +75,12 @@ const el = {
   fimConfig: $('fim-config'),
   fimTitulo: $('fim-titulo'),
   fimTexto: $('fim-texto'),
-  narrador: $('narrador'),
-  narradorTexto: $('narrador-texto'),
+  telaJogo: $('tela-jogo'),
+  focoFundo: $('foco-fundo'),
+  veredito: $('veredito'),
+  cabine: $('cabine'),
+  cabineQuem: $('cabine-quem'),
+  cabineTexto: $('cabine-texto'),
   radio: $('radio'),
   botaoRadio: $('botao-radio'),
   radioFala: $('radio-fala'),
@@ -119,12 +123,12 @@ let revelarRival = null;    // na vez do rival, depois que ele escolhe: vira a c
 let timerRevelar = null;    // avançar sozinho: vira a carta do rival sem esperar o toque
 let fichaAberta = null;     // { origem, retomarAuto } enquanto "Conheça a planta/o esporte" está na tela
 let tutorialVisto = false;  // o tutorial aparece uma vez por pessoa (volta quando a próxima começa, na vitrine)
-let plantaoFinal = ''; // texto da faixa sobre o fim da partida, dado na última rodada e repetido na tela final
-let transmissao = 0; // muda a cada transmissão (plantão + narrador + Tião) iniciada ou interrompida
+let plantaoFinal = ''; // texto da faixa de plantão da tela final, escolhido na última rodada
+let transmissao = 0; // muda a cada transmissão (narrador + Tião) iniciada ou interrompida
 let cicloAuto = 0; // muda a cada avanço automático iniciado ou parado
 let autoAguardando = false; // avanço automático em andamento (esperando a transmissão ou contando)
 let seguidas = { lado: null, n: 0 }; // rodadas seguidas vencidas pelo mesmo lado (para o narrador)
-const falasUsadas = new Set(); // ids das falas e textos já usados (rivais, narrador, Tião, plantão), para não se repetirem
+const falasUsadas = new Set(); // ids das falas e textos já usados (narrador, Tião, plantão do fim), para não se repetirem
 const armazenamento = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 let emailJogador = ''; // e-mail do cadastro (só nesta visita); sem e-mail, não há álbum
 let album = new Set(); // ids das cartas com a figurinha colada no álbum desse e-mail
@@ -234,7 +238,8 @@ function criarCarta(carta, lado) {
         <div class="face face-frente"></div>
         <div class="face face-verso"><img src="${VERSO}" alt="Carta virada para baixo"></div>
       </div>
-    </div>` + (lado === JOGADOR ? AVISO_DE_TOQUE : avisoMostrar());
+    </div>
+    <span class="dono-carta" aria-hidden="true">${lado === JOGADOR ? 'Você' : rival().nome}</span>` + (lado === JOGADOR ? AVISO_DE_TOQUE : avisoMostrar());
   montarFrente(elemento.querySelector('.face-frente'), carta, lado === JOGADOR ? escolherJogador : null);
   anunciarFace(elemento, carta, false);
   // Na vez do rival, depois que ele escolhe, um toque (ou clique) na carta dele a revela.
@@ -449,7 +454,8 @@ function reagir(expressao) {
   reanimar(el.retrato.parentElement, 'reagindo');
 }
 
-// Valores das variáveis dos textos de plantão ({rival}, {atributo}...; ver falas/bastidores.json).
+// Valores das variáveis dos textos de plantão ({rival}, {atributo}...; ver falas/bastidores.json). Na partida
+// não há mais faixa de plantão; o texto do fim aparece na tela final.
 function valoresDoPlantao(r) {
   const valores = { rival: rival().nome };
   if (!r) return valores;
@@ -469,41 +475,43 @@ function valoresDoPlantao(r) {
 // Na última rodada, a transmissão já é sobre o fim da partida (quem foi campeão), não sobre a rodada.
 const eventoDoFim = r => ({ [JOGADOR]: 'fim_vitoria', [COMPUTADOR]: 'fim_derrota', [EMPATE]: 'fim_empate' }[r.campeao]);
 
-// Faixa de plantão: o texto da equipe de bastidores sobre o evento (só texto, sem voz).
-// Fica na tela até o fim da rodada (quando a pessoa segue para a próxima).
-function mostrarPlantao(evento, r) {
-  clearTimeout(timerNarrador);
-  escreverTexto(el.narradorTexto, textoDoBastidor(evento, valoresDoPlantao(r), falasUsadas));
-  if (r && r.fim) plantaoFinal = el.narradorTexto.textContent;
-  el.narrador.hidden = false;
-  reanimar(el.narrador, 'entrando');
-}
-
-
 // Uma fala no rádio: quem fala sobe de trás do rádio, o balão dele mostra o nome e o texto, e os dois se mexem
-// enquanto a voz toca (sem gravação, pelo tempo mínimo de uma fala). Fica até a próxima fala ou o fim da transmissão.
+// enquanto a voz toca (sem gravação, pelo tempo de ler). No celular em pé, a mesma fala aparece no bloco de
+// baixo (#cabine), com os dois grandes e quem fala na frente; o CSS mostra um ou o outro.
+// Fica até a próxima fala ou o fim da transmissão.
 async function falarNoRadio(quem, evento, atributo) {
   const minha = transmissao;
   const fala = falaDoEvento(quem, evento, atributo, falasUsadas);
-  el.radioQuem.textContent = quem.nome; // Agrião Bueno ou Tião da Xepa
-  escreverTexto(el.radioTexto, fala.texto);
   const comentarista = quem === COMENTARISTA;
+  for (const [nome, texto] of [[el.radioQuem, el.radioTexto], [el.cabineQuem, el.cabineTexto]]) {
+    nome.textContent = quem.nome; // Agrião Bueno ou Tião da Xepa
+    escreverTexto(texto, fala.texto);
+  }
   el.radioFala.classList.toggle('do-comentarista', comentarista);
   el.radioFala.classList.toggle('do-narrador', !comentarista);
   el.locutores.forEach(locutor => locutor.classList.toggle('visivel', locutor.classList.contains('locutor-comentarista') === comentarista));
   el.radioFala.hidden = false;
   reanimar(el.radioFala, 'surgindo');
   el.radio.classList.add('falando');
+  el.cabine.classList.toggle('fala-comentarista', comentarista);
+  el.cabine.classList.toggle('fala-narrador', !comentarista);
+  el.cabine.classList.add('no-ar', 'falando');
+  reanimar(el.cabine.querySelector(comentarista ? '.cabine-comentarista' : '.cabine-narrador'), 'entrando');
+  reanimar(el.cabine.querySelector('.cabine-fala'), 'surgindo');
   // sem gravação, o balão fica o tempo de ler o texto
   const leitura = Math.min(TEMPO.leituraMax, Math.max(TEMPO.semVoz, fala.texto.length * TEMPO.porLetra));
   await Promise.all([Sons.falar([audioDaFala(quem, fala)]), pausa(leitura)]);
-  if (minha === transmissao) el.radio.classList.remove('falando'); // (uma transmissão nova já pode estar falando)
+  if (minha === transmissao) { // (uma transmissão nova já pode estar falando)
+    el.radio.classList.remove('falando');
+    el.cabine.classList.remove('falando');
+  }
 }
 
 function calarRadio() {
   el.radio.classList.remove('falando');
   el.radioFala.hidden = true;
   el.locutores.forEach(locutor => locutor.classList.remove('visivel'));
+  el.cabine.classList.remove('no-ar', 'falando');
 }
 
 // Com o rádio ligado, o narrador fala e o Tião comenta em seguida, com um respiro entre os dois. Termina quando
@@ -518,10 +526,10 @@ async function narrar(evento, r) {
   return minha;
 }
 
-// Transmissão de um evento (abertura da partida, última rodada): a faixa de plantão e as duas falas.
-// O balão do rádio some um pouco depois das falas; a faixa fica até quem chamou tirá-la.
+// Transmissão de um evento (abertura da partida, última rodada): as duas falas. O balão do rádio (ou o
+// bloco do celular) some um pouco depois delas.
 async function transmitir(evento, r) {
-  mostrarPlantao(evento, r);
+  clearTimeout(timerNarrador);
   const minha = await narrar(evento, r);
   if (minha === transmissao) timerNarrador = setTimeout(calarRadio, TEMPO.narrador);
 }
@@ -533,7 +541,6 @@ function pararTransmissao() {
 
 function esconderNarrador() {
   clearTimeout(timerNarrador);
-  el.narrador.hidden = true;
   calarRadio();
 }
 
@@ -658,16 +665,21 @@ function desvioRevelacao(lado) {
 }
 
 // Celular em pé: a carta do rival fica pequena lá em cima e a sua, grande embaixo. Na revelação, as duas vêm
-// para o meio, lado a lado (a sua à esquerda, como no computador), abaixo do rosto do rival; embaixo delas
-// ficam o painel de comparação, baixo e largo (ESPACO_PAINEL), e o balão do rádio (ESPACO_BALAO_RADIO).
+// para o meio, lado a lado (a sua à esquerda, como no computador), abaixo do rosto do rival, cada uma com a
+// etiqueta do dono ("Você", "Seu Zé"); embaixo delas fica o painel de comparação, baixo e largo (ESPACO_PAINEL),
+// e tudo fica acima do bloco do narrador e do Tião (#cabine), que cobre a parte de baixo da tela quando falam.
 const ESPACO_PAINEL = 150;
-const ESPACO_BALAO_RADIO = 135; // celular em pé: o balão do narrador e do Tião, acima do rádio
+function chaoDoMeio(t) {
+  const cabine = el.cabine.offsetHeight; // (no computador, o bloco fica escondido)
+  if (cabine) return el.telaJogo.getBoundingClientRect().bottom - cabine - t.top - 6;
+  return el.radio.getBoundingClientRect().top - t.top - 12;
+}
 function medidasLadoALado() {
   const t = el.tabuleiro.getBoundingClientRect();
   const rosto = $('adversario').getBoundingClientRect();
   const vao = 12;
-  const topo = rosto.bottom - t.top + 10;
-  const chao = el.radio.getBoundingClientRect().top - t.top - ESPACO_BALAO_RADIO;
+  const topo = rosto.bottom - t.top + 26; // (a etiqueta do dono sai um pouco acima da carta)
+  const chao = chaoDoMeio(t);
   const altura = chao - topo - ESPACO_PAINEL;
   const largura = Math.max(80, Math.min((t.width - vao * 3) / 2, altura / PROPORCAO, larguraCarta()));
   return { t, vao, topo, largura, altura: largura * PROPORCAO };
@@ -735,32 +747,36 @@ function mostrarRevelacao(r) {
   if (superTrunfo) $('comparacao-titulo').replaceChildren(brilhoSuperPanc());
   else $('comparacao-titulo').textContent = rotuloCurto(atributo);
   $('icone-atributo').setAttribute('href', `#i-${superTrunfo ? 'super' : chave}`);
-  // quando o rival escolheu o atributo, o rosto dele aparece no título
-  const escolheu = $('quem-escolheu');
-  escolheu.hidden = r.escolheu !== COMPUTADOR;
-  escolheu.src = imagemRival(rival().id, 'pensando');
   preencherLado($('lado-jogador'), r.cartaJogador, chave, maior, classe(JOGADOR));
   preencherLado($('lado-rival'), r.cartaComputador, chave, maior, classe(COMPUTADOR));
 
-  // Embaixo, só desenho e número: a diferença, a cesta (empate) ou as cartas que vieram da cesta
-  const diferenca = Math.round(Math.abs(meu - dele) * 100) / 100;
+  // Embaixo, quem ganhou, como um carimbo ("Você ganhou!", "Seu Zé ganhou!" ou "Empate!", com a cesta),
+  // e as cartas que vieram da cesta para o vencedor
   const daCesta = r.cartasGanhas.length - 2;
   const cesta = '<svg class="icone-cesta" viewBox="0 0 40 32"><use href="#i-cesta"></use></svg>';
-  const dif = $('diferenca');
-  dif.className = `dif${r.vencedor === EMPATE ? ' dif-empate' : ''}`;
-  dif.innerHTML = superTrunfo ? '<svg class="icone-super" viewBox="0 0 24 24"><use href="#i-super"></use></svg>'
-    : r.vencedor === EMPATE ? `<b>=</b><span class="seta">➜</span>${cesta}`
-    : `<b>+${formatar(diferenca)}</b> ${unidadeCurta(atributo)}`;
-  if (daCesta > 0) dif.insertAdjacentHTML('beforeend', `<span class="da-cesta">${cesta}<b>+${daCesta}</b></span>`);
+  el.veredito.className = `veredito ${resultado}`;
+  el.veredito.innerHTML = `<b>${{ [JOGADOR]: 'Você ganhou!', [COMPUTADOR]: `${rival().nome} ganhou!`, [EMPATE]: 'Empate!' }[r.vencedor]}</b>`;
+  if (r.vencedor === EMPATE) el.veredito.insertAdjacentHTML('beforeend', `<span class="seta">➜</span>${cesta}`);
+  else if (daCesta > 0) el.veredito.insertAdjacentHTML('beforeend', `<span class="da-cesta">${cesta}<b>+${daCesta}</b></span>`);
 
   el.detalhe.textContent = descreverRodada(r);
   el.revelacaoAcoes.hidden = true; // (só com a explicação fechada pelo X)
   el.revelacao.hidden = false;
   posicionarRevelacao();
+  focarResultado(true);
+}
+
+// No resultado, o resto da mesa (o rival, a cesta, as pilhas, o placar) escurece: ficam em destaque só as duas
+// cartas, a comparação, os botões e o narrador e o Tião. Sai quando a rodada termina.
+function focarResultado(ligado) {
+  el.focoFundo.hidden = !ligado;
+  el.telaJogo.classList.toggle('focando', ligado);
+  for (const lado of [JOGADOR, COMPUTADOR]) mesa.emJogo[lado]?.el.classList.toggle('em-foco', ligado);
 }
 
 function esconderRevelacao() {
   pularEtapa = null;
+  focarResultado(false);
   el.revelacao.hidden = true;
   el.revelacaoAcoes.hidden = true;
   el.explicacao.hidden = true;
@@ -771,7 +787,7 @@ function esconderRevelacao() {
 // O resultado da rodada está pronto (a explicação já apareceu, aberta ou fechada), esperando a pessoa seguir.
 const resultadoNaTela = () => Boolean(estado && explicacaoPronta && !resolvendo);
 
-// Uma etapa do resultado (a comparação com o plantão, a fala do narrador e do Tião) que um toque na mesa pula.
+// Uma etapa do resultado (a comparação com "Você ganhou!", a fala do narrador e do Tião) que um toque na mesa pula.
 // Resolve quando a etapa acaba sozinha ou no toque.
 function etapaPulavel(promessa) {
   return new Promise(resolve => {
@@ -806,7 +822,7 @@ function brilhoSuperPanc(texto = 'Super PANC') {
   return span;
 }
 
-// Escreve um texto qualquer (faixa de plantão, rádio, tutorial) com o brilho em cada "Super PANC".
+// Escreve um texto qualquer (faixa de plantão do fim, rádio, tutorial) com o brilho em cada "Super PANC".
 const escreverTexto = (elemento, texto) => escreverPartes(elemento, marcarSuperPanc(texto));
 
 function mostrarExplicacao(r) {
@@ -1152,15 +1168,13 @@ async function resolverRodada(chave) {
   dele.el.classList.add(classe(COMPUTADOR));
   if (r.motivo === 'superTrunfo') mesa.emJogo[r.vencedor].el.classList.add('super-trunfo');
 
-  Sons.tocar(r.motivo === 'superTrunfo' ? 'superTrunfo'
-    : r.vencedor === JOGADOR ? 'vitoria'
-    : r.vencedor === COMPUTADOR ? 'derrota'
-    : 'empate');
+  if (r.motivo === 'superTrunfo') Sons.tocar('superTrunfo'); // (o som de quem ganhou vem com o "Você ganhou!")
   el.anuncio.textContent = `${{ [JOGADOR]: 'Você venceu a rodada.', [COMPUTADOR]: `${rival().nome} venceu a rodada.`, [EMPATE]: 'Empate: as cartas vão para a cesta.' }[r.vencedor]} ${descreverRodada(r)}`;
 
   // O rival reage na hora, só com a cara. Depois, uma coisa de cada vez: as cartas viradas, paradas (no
-  // celular em pé, lado a lado); a entrada da Super PANC, se for o caso; a comparação com a faixa de plantão;
-  // o narrador e o Tião; e só então a explicação. Um toque na mesa pula a comparação e as falas.
+  // celular em pé, lado a lado); a entrada da Super PANC, se for o caso; a comparação com "Você ganhou!" (e o
+  // resto da mesa escurece); o narrador e o Tião; e só então a explicação. Um toque na mesa pula a comparação
+  // e as falas.
   reagir({ [JOGADOR]: 'frustrado', [COMPUTADOR]: 'comemorando', [EMPATE]: 'pensando' }[r.vencedor]);
   for (const lado of [JOGADOR, COMPUTADOR]) mesa.emJogo[lado].el.classList.add('na-mesa');
   await pausa(movimentoReduzido() ? 300 : TEMPO.verCartas);
@@ -1171,8 +1185,11 @@ async function resolverRodada(chave) {
     if (g !== geracao) return;
   }
 
-  // As cartas abrem espaço e o painel de comparação aparece no meio
+  // As cartas abrem espaço e o painel de comparação aparece no meio; o "Você ganhou!" bate com o som
   mostrarRevelacao(r);
+  setTimeout(() => {
+    if (g === geracao) Sons.tocar({ [JOGADOR]: 'vitoria', [COMPUTADOR]: 'derrota', [EMPATE]: 'empate' }[r.vencedor]);
+  }, movimentoReduzido() ? 0 : TEMPO.veredito);
   await Promise.all([JOGADOR, COMPUTADOR].map(lado => {
     const item = mesa.emJogo[lado];
     const de = posicaoEmJogo(lado);
@@ -1182,15 +1199,15 @@ async function resolverRodada(chave) {
   if (g !== geracao) return;
   for (const lado of [JOGADOR, COMPUTADOR]) mesa.emJogo[lado].el.classList.add('na-mesa');
 
-  // a comparação e a faixa de plantão, sozinhas um pouco
+  // a comparação, sozinha um pouco
   const evento = r.fim ? eventoDoFim(r) : eventoDaRodada(r, seguidas.n);
-  mostrarPlantao(evento, r);
+  if (r.fim) plantaoFinal = textoDoBastidor(evento, valoresDoPlantao(r), falasUsadas); // (para a tela final)
   await etapaPulavel(pausa(TEMPO.verResultado));
   if (g !== geracao) return;
-  // o narrador fala e o Tião comenta (com o rádio desligado, um tempo para ler a faixa)
-  await etapaPulavel(config.radio ? narrar(evento, r) : pausa(TEMPO.semRadio));
+  // o narrador fala e o Tião comenta (com o rádio desligado, a explicação vem direto)
+  if (config.radio) await etapaPulavel(narrar(evento, r));
   if (g !== geracao) return;
-  pararTransmissao(); // a faixa e o balão saem (e a voz para, se a pessoa pulou)
+  pararTransmissao(); // o balão (ou o bloco do celular) sai, e a voz para, se a pessoa pulou
   Sons.pararVoz();
 
   // a explicação, com "Próxima rodada"
@@ -1213,9 +1230,9 @@ async function entradaSuperTrunfo(lado) {
   let cy = t.height * 0.57;
   el.stLetreiro.hidden = false;
   if (!ladoALado()) {
-    // celular em pé: a carta fica entre o letreiro e o balão do rádio (que fica acima da faixa de plantão)
+    // celular em pé: a carta fica entre o letreiro e o bloco do narrador e do Tião
     const letreiro = el.stLetreiro.offsetTop + el.stLetreiro.offsetHeight + 12;
-    const chao = el.radio.getBoundingClientRect().top - t.top - ESPACO_BALAO_RADIO;
+    const chao = chaoDoMeio(t);
     escala = Math.min(1.25, Math.max(150, chao - letreiro) / altura);
     cy = letreiro + (altura * escala) / 2;
   }
@@ -1406,7 +1423,7 @@ async function recolherCartas(r) {
   const origens = [JOGADOR, COMPUTADOR].map(posicaoEmJogo);
   mesa.emJogo = { [JOGADOR]: null, [COMPUTADOR]: null };
   for (const item of naMesa) {
-    item.el.classList.remove('na-mesa', 'escolhendo', 'vitoria', 'derrota', 'empate', 'super-trunfo', 'ao-lado');
+    item.el.classList.remove('na-mesa', 'escolhendo', 'vitoria', 'derrota', 'empate', 'super-trunfo', 'ao-lado', 'em-foco');
     item.el.querySelectorAll('.faixa').forEach(f => f.classList.remove('escolhida'));
   }
 
@@ -2147,6 +2164,11 @@ el.tabuleiro.addEventListener('click', evento => {
   if (evento.target.closest('button, .explicacao-placa')) return;
   if (pularEtapa) pularEtapa();
 });
+// o narrador e o Tião do bloco do celular são os mesmos desenhos do rádio; um toque no bloco pula a fala
+for (const quem of ['narrador', 'comentarista']) {
+  el.cabine.querySelector(`.cabine-${quem}`).append(document.querySelector(`.locutor-${quem} svg`).cloneNode(true));
+}
+el.cabine.addEventListener('click', () => { if (pularEtapa) pularEtapa(); });
 el.som.addEventListener('click', alternarSom);
 el.voz.addEventListener('click', alternarVoz);
 el.auto.addEventListener('click', alternarAuto);
