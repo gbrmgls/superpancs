@@ -1,5 +1,6 @@
 // Explicação de cada rodada, para a tela "Por que ganhou?" que aparece depois da comparação dos valores.
-// Sem DOM, para poder ser testado com node. O texto vem em partes: strings e { destaque } (o que vai em negrito).
+// Sem DOM, para poder ser testado com node. O texto vem em partes: strings, { destaque } (o que vai em negrito)
+// e { superPanc } (o nome "Super PANC", que brilha em qualquer texto do jogo).
 // Usa JOGADOR, COMPUTADOR e EMPATE de js/jogo.js.
 
 // Cartas e esportes no feminino ("a Couve", "da Natação"); os outros são masculinos ("o Caruru", "do Funcional").
@@ -21,6 +22,11 @@ const numero = n => n.toLocaleString('pt-BR');
 const gramas = n => `${numero(n)} ${n >= 2 ? 'gramas' : 'grama'}`;
 const calorias = n => `${numero(n)} calorias`;
 const destaque = texto => ({ destaque: texto });
+
+// Separa um texto qualquer em partes, com cada "Super PANC" (ou "Super PANCs") numa parte { superPanc }.
+function marcarSuperPanc(texto) {
+  return texto.split(/(Super PANCs?)/i).filter(Boolean).map(parte => (/^Super PANCs?$/i.test(parte) ? { superPanc: parte } : parte));
+}
 
 // "O Caruru (planta alimentícia não convencional) tem 5,58 gramas de proteína a cada 100 gramas!
 //  Por isso ele ganhou da Azedinha, que tem 2,07 gramas de proteína."
@@ -63,7 +69,7 @@ function porCalorias(vencedora, perdedora) {
 function porSuperPanc(vencedora, perdedora) {
   const g = generoDaCarta(vencedora);
   return [
-    `${g.O} `, destaque(vencedora.nome), ' é a ', destaque('Super PANC'), `: ${g.ele} vence qualquer hortaliça comum! `,
+    `${g.O} `, destaque(vencedora.nome), ' é a ', { superPanc: 'Super PANC' }, `: ${g.ele} vence qualquer hortaliça comum! `,
     `E ${generoDaCarta(perdedora).o} `, destaque(perdedora.nome), ' é uma hortaliça comum.',
   ];
 }
@@ -113,14 +119,14 @@ function explicarRodada(r, nomeRival) {
   }
   // a Super PANC só vence direto as hortaliças comuns: contra outra PANC, vale o número
   if (r.motivo === 'atributo' && (r.cartaJogador.superTrunfo || r.cartaComputador.superTrunfo)) {
-    notas.push(['A Ora-pro-nóbis é a Super PANC, mas contra outra PANC vale o atributo.']);
+    notas.push(marcarSuperPanc('A Ora-pro-nóbis é a Super PANC, mas contra outra PANC vale o atributo.'));
   }
   return { resultado, escolha, pergunta, partes, notas };
 }
 
 // A explicação em texto corrido (para leitores de tela e para os testes).
-const textoCorrido = partes => partes.map(p => (typeof p === 'string' ? p : p.destaque)).join('');
+const textoCorrido = partes => partes.map(p => (typeof p === 'string' ? p : p.destaque ?? p.superPanc)).join('');
 
 if (typeof module !== 'undefined') {
-  module.exports = { CARTAS_FEMININAS, ESPORTES_FEMININOS, explicarRodada, textoCorrido };
+  module.exports = { CARTAS_FEMININAS, ESPORTES_FEMININOS, explicarRodada, textoCorrido, marcarSuperPanc };
 }

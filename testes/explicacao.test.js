@@ -5,7 +5,7 @@ const { CARTAS, ATRIBUTOS } = require('../js/cartas.js');
 const { JOGADOR, COMPUTADOR, EMPATE } = require('../js/jogo.js');
 // no navegador, estes vêm do <script> de jogo.js
 Object.assign(globalThis, { JOGADOR, COMPUTADOR, EMPATE });
-const { CARTAS_FEMININAS, ESPORTES_FEMININOS, explicarRodada, textoCorrido } = require('../js/explicacao.js');
+const { CARTAS_FEMININAS, ESPORTES_FEMININOS, explicarRodada, textoCorrido, marcarSuperPanc } = require('../js/explicacao.js');
 
 const carta = nome => CARTAS.find(c => c.nome === nome);
 
@@ -96,6 +96,8 @@ test('Super PANC contra hortaliça comum', () => {
   assert.equal(e.pergunta, 'Por que a Ora-pro-nóbis ganhou?');
   assert.equal(e.frase, 'A Ora-pro-nóbis é a Super PANC: ela vence qualquer hortaliça comum! E o Tomate é uma hortaliça comum.');
   assert.deepEqual(e.notas, []);
+  // o nome "Super PANC" vem numa parte própria, para brilhar na tela
+  assert.ok(e.partes.some(p => p.superPanc === 'Super PANC'));
 });
 
 test('Super PANC contra outra PANC: vale o atributo, e a nota explica', () => {
@@ -109,4 +111,14 @@ test('quem leva a cesta do empate ganha uma nota com a quantidade de cartas', ()
   assert.deepEqual(minha.notas, ['Você ainda leva 2 cartas da cesta do empate!']);
   const dele = explicar(rodada({ jogador: 'Azedinha', rival: 'Caruru', atributo: 'fibras', vencedor: COMPUTADOR, daCesta: 1 }));
   assert.deepEqual(dele.notas, ['Seu Zé ainda leva 1 carta da cesta do empate!']);
+});
+
+test('"Super PANC" é separado em qualquer texto (para brilhar), inclusive no plural e em maiúsculas', () => {
+  assert.deepEqual(marcarSuperPanc('Registro oficial: Super PANC a seu favor.'),
+    ['Registro oficial: ', { superPanc: 'Super PANC' }, ' a seu favor.']);
+  assert.deepEqual(marcarSuperPanc('PANC, PANC! Super PANCs!'), ['PANC, PANC! ', { superPanc: 'Super PANCs' }, '!']);
+  assert.deepEqual(marcarSuperPanc('SUPER PANC'), [{ superPanc: 'SUPER PANC' }]);
+  assert.deepEqual(marcarSuperPanc('Só PANC aqui.'), ['Só PANC aqui.']);
+  const nota = explicar(rodada({ jogador: 'Ora-pro-nóbis', rival: 'Caruru', atributo: 'fibras', vencedor: COMPUTADOR }));
+  assert.deepEqual(nota.notas, ['A Ora-pro-nóbis é a Super PANC, mas contra outra PANC vale o atributo.']);
 });

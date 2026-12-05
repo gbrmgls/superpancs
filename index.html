@@ -186,7 +186,7 @@
             <li>As 32 cartas são divididas: 16 para você e 16 para o rival.</li>
             <li>Quem tem a vez escolhe um atributo da sua carta. Ganha o maior valor, e o vencedor leva as duas cartas e escolhe na próxima rodada.</li>
             <li><strong>Estrelas:</strong> mostram se o valor é baixo (★), médio (★★) ou alto (★★★) perto das outras cartas.</li>
-            <li><strong>Super PANC:</strong> a Ora-pro-nóbis é a carta especial e vence qualquer hortaliça comum. Contra outra PANC, vale o atributo.</li>
+            <li><strong><span class="super-panc">Super PANC</span>:</strong> a Ora-pro-nóbis é a carta especial e vence qualquer hortaliça comum. Contra outra PANC, vale o atributo.</li>
             <li><strong>Empate:</strong> as cartas vão para a cesta do meio, e quem vencer a próxima rodada leva tudo.</li>
           </ul>
         </details>
@@ -474,7 +474,7 @@
           <li><span>Rodadas vencidas</span><b id="fim-vencidas">0</b></li>
           <li><span>Rodadas perdidas</span><b id="fim-perdidas">0</b></li>
           <li><span>Empates</span><b id="fim-empatadas">0</b></li>
-          <li><span>Super PANC</span><b id="fim-super-trunfo">0×</b></li>
+          <li><span><span class="super-panc">Super PANC</span></span><b id="fim-super-trunfo">0×</b></li>
           <li><span>Maior pancada</span><b id="fim-pancada">—</b></li>
         </ul>
       </div>
@@ -487,8 +487,9 @@
   </div>
 </main>
 
-<!-- Tutorial: antes da primeira rodada de cada pessoa, as regras e, depois, os botões da partida (som, avançar
-     sozinho e sair), um de cada vez em foco, com o resto da tela escurecido. Montado em ui.js (executarTutorial). -->
+<!-- Tutorial: antes da primeira rodada de cada pessoa, as regras; depois, três cartas de exemplo (hortaliça comum,
+     PANC e Super PANC) e os botões da partida (som, rádio, avançar sozinho e sair), um de cada vez em foco,
+     com o resto da tela escurecido. Montado em ui.js (executarTutorial). -->
 <div id="tutorial" class="tutorial" hidden>
   <section id="tutorial-regras" class="placa tutorial-regras" role="dialog" aria-modal="true" aria-labelledby="tutorial-regras-titulo" hidden>
     <h2 id="tutorial-regras-titulo" class="tutorial-titulo">Como jogar</h2>
@@ -514,10 +515,6 @@
         <p>Quem ganha <b>leva as duas cartas</b> e escolhe o atributo da próxima rodada.</p>
       </li>
       <li>
-        <span class="tutorial-ilustra" aria-hidden="true"><svg class="icone-regra icone-super" viewBox="0 0 24 24"><use href="#i-super"></use></svg></span>
-        <p><b>Super PANC:</b> a Ora-pro-nóbis vence qualquer hortaliça comum. Contra outra PANC, vale o atributo.</p>
-      </li>
-      <li>
         <span class="tutorial-ilustra" aria-hidden="true"><svg class="icone-regra" viewBox="0 0 40 32"><use href="#i-cesta"></use></svg></span>
         <p><b>Empate:</b> as cartas vão para a cesta, e quem vencer a próxima rodada leva tudo.</p>
       </li>
@@ -530,11 +527,20 @@
     </ol>
     <div class="tutorial-botoes">
       <button class="tutorial-pular" type="button">Pular explicação</button>
-      <button id="tutorial-entendi" class="botao" type="button">Entendi!</button>
+      <button id="tutorial-entendi" class="botao" type="button">Próximo</button>
     </div>
   </section>
 
-  <!-- Um botão de cada vez: o anel em volta dele escurece o resto da tela, e a dica fica ao lado -->
+  <!-- Continuação do "Como jogar": três cartas de exemplo, explicadas uma de cada vez (as frentes são montadas em ui.js) -->
+  <div id="tutorial-cartas" class="tutorial-cartas" hidden>
+    <div id="tutorial-cartas-fila" class="tutorial-cartas-fila">
+      <div class="tutorial-carta" data-tipo="comum"><div class="face face-frente"></div></div>
+      <div class="tutorial-carta" data-tipo="panc"><div class="face face-frente"></div></div>
+      <div class="tutorial-carta" data-tipo="super"><span class="st-raios" aria-hidden="true"></span><div class="face face-frente"></div></div>
+    </div>
+  </div>
+
+  <!-- Uma coisa de cada vez: o anel em volta dela escurece o resto da tela, e a dica fica ao lado -->
   <div id="tutorial-foco" class="tutorial-foco" aria-hidden="true" hidden></div>
   <section id="tutorial-dica" class="tutorial-dica" role="dialog" aria-modal="true" aria-labelledby="tutorial-dica-titulo" aria-describedby="tutorial-dica-texto" hidden>
     <span id="tutorial-passo" class="tutorial-passo"></span>

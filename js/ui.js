@@ -8,6 +8,8 @@ const TEMPO = {
   computadorPensa: 2400, // o rival "pensa" (com o aviso "Vez do Seu Zé jogar" na mesa) antes de escolher
   comprar: 650,        // carta saindo da pilha até o lugar de jogo
   revelar: 700,        // carta do computador levantando e virando no lugar
+  aoLado: 450,         // celular em pé: as duas cartas indo para o meio, lado a lado, antes da carta do rival virar
+  verCartas: 1000,     // celular em pé: as duas cartas lado a lado, já viradas, antes do painel de comparação
   afastar: 320,        // cartas abrindo espaço para a comparação no centro
   anuncioVez: 2000,    // na sua vez, o aviso grande "Sua vez de jogar" fica isso na mesa (depois, fica a dica)
   verComparacao: 2200, // a comparação dos valores fica isso sozinha na mesa antes da explicação (um toque adianta)
@@ -159,6 +161,7 @@ function preCarregarImagens() {
 function mostrarTela(nome) {
   // samba mais alto na vitrine, baixinho (e sem melodia) na partida
   Musica.mudarNivel(nome === 'vitrine' ? 'vitrine' : nome === 'jogo' ? 'jogo' : 'menu');
+  if (nome !== 'jogo') Musica.mudarTema('samba');
   el.musicaFlutuante.hidden = nome === 'jogo';
   fecharPainelVolume();
   if (nome === 'inicio') $('album-contagem').textContent = emailJogador ? `${album.size}/${CARTAS.length}` : 'sem e-mail';
@@ -206,6 +209,9 @@ function montarFrente(face, carta, aoEscolher = null) {
   }
 }
 
+// No celular, na sua vez, a sua carta mostra que é para tocar nela (ver .ampliar no CSS)
+const AVISO_DE_TOQUE = '<span class="aviso-toque" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0v1m0-.2a1.5 1.5 0 0 1 3 0V12m0-.3a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1.2a6 6 0 0 1-4.6-2.2L4.6 16.4a1.6 1.6 0 0 1 2.4-2.1L9 16.3V11"/></svg>Toque para ver</span>';
+
 function criarCarta(carta, lado) {
   const elemento = document.createElement('div');
   elemento.className = `carta virada do-${lado}`;
@@ -215,13 +221,18 @@ function criarCarta(carta, lado) {
         <div class="face face-frente"></div>
         <div class="face face-verso"><img src="${VERSO}" alt="Carta virada para baixo"></div>
       </div>
-    </div>`;
+    </div>` + (lado === JOGADOR ? AVISO_DE_TOQUE : '');
   montarFrente(elemento.querySelector('.face-frente'), carta, lado === JOGADOR ? escolherJogador : null);
   anunciarFace(elemento, carta, false);
-  // No celular (sem mouse), um toque numa carta aberta da mesa amplia a carta.
+  // No celular (sem mouse), na sua vez, um toque na sua carta a amplia: é na carta ampliada que se escolhe
+  // o atributo. Fora disso o toque não amplia nada (na vez do rival, o aviso "Vez do..." dá uma balançada).
   // Escuta na fase de captura para ter prioridade sobre o clique direto nas faixas.
   elemento.addEventListener('click', evento => {
     if (!modoToque() || !elemento.classList.contains('na-mesa') || elemento.classList.contains('virada')) return;
+    if (lado !== JOGADOR || !elemento.classList.contains('escolhendo') || resolvendo) {
+      if (estado && estado.vez === COMPUTADOR && !el.anuncioVez.hidden) reanimar(el.anuncioVez, 'lembrando');
+      return;
+    }
     evento.stopPropagation();
     abrirZoom(lado);
   }, true);
@@ -309,8 +320,10 @@ async function voar(elemento, de, para, { virarPara = null, duracao = 650, atras
   if (g === geracao) mesa.voando--;
 }
 
-// Posição atual da carta em jogo de um lado (no lugar dela, ou afastada durante a revelação).
-const posicaoEmJogo = lado => posicaoEm(el.slot[lado], mesa.emJogo[lado].desvio);
+// Posição atual da carta em jogo de um lado (no lugar dela, afastada durante a revelação ou, no celular em pé,
+// lado a lado com a outra no meio da mesa).
+const posicaoEmJogo = lado => mesa.emJogo[lado].aoLado ? posicaoLadoALado(lado)
+  : posicaoEm(el.slot[lado], mesa.emJogo[lado].desvio);
 
 // Recoloca as cartas paradas quando a janela muda de tamanho ou gira.
 function reposicionarMesa() {
@@ -431,7 +444,7 @@ const eventoDoFim = r => ({ [JOGADOR]: 'fim_vitoria', [COMPUTADOR]: 'fim_derrota
 // Fica na tela até o fim da rodada (quando a pessoa segue para a próxima).
 function mostrarPlantao(evento, r) {
   clearTimeout(timerNarrador);
-  el.narradorTexto.textContent = textoDoBastidor(evento, valoresDoPlantao(r), falasUsadas);
+  escreverTexto(el.narradorTexto, textoDoBastidor(evento, valoresDoPlantao(r), falasUsadas));
   if (r && r.fim) plantaoFinal = el.narradorTexto.textContent;
   el.narrador.hidden = false;
   reanimar(el.narrador, 'entrando');
@@ -444,7 +457,7 @@ async function falarNoRadio(quem, evento, atributo) {
   const minha = transmissao;
   const fala = falaDoEvento(quem, evento, atributo, falasUsadas);
   el.radioQuem.textContent = quem.nome; // Agrião Bueno ou Tião da Xepa
-  el.radioTexto.textContent = fala.texto;
+  escreverTexto(el.radioTexto, fala.texto);
   const comentarista = quem === COMENTARISTA;
   el.radioFala.classList.toggle('do-comentarista', comentarista);
   el.radioFala.classList.toggle('do-narrador', !comentarista);
@@ -538,6 +551,7 @@ function esconderAnuncioVez() {
 // ---------- Partida ----------
 
 function cancelarTimers() {
+  Musica.mudarTema('samba');
   esconderAnuncioVez();
   clearTimeout(timerExplicacao);
   aoTocarComparacao = null;
@@ -603,14 +617,46 @@ function desvioRevelacao(lado) {
   return { rot: lado === JOGADOR ? -3 : 3, dx: Math.round(dx) };
 }
 
-// O painel fica no centro do vão entre as cartas.
+// Celular em pé: a carta do rival fica pequena lá em cima e a sua, grande embaixo. Na revelação, as duas vêm
+// para o meio, lado a lado (a sua à esquerda, como no computador), abaixo do rosto do rival; embaixo delas
+// ficam o painel de comparação, baixo e largo (ESPACO_PAINEL), e o balão do rádio (ESPACO_BALAO_RADIO).
+const ESPACO_PAINEL = 150;
+const ESPACO_BALAO_RADIO = 135; // celular em pé: o balão do narrador e do Tião, acima do rádio
+function medidasLadoALado() {
+  const t = el.tabuleiro.getBoundingClientRect();
+  const rosto = $('adversario').getBoundingClientRect();
+  const vao = 12;
+  const topo = rosto.bottom - t.top + 10;
+  const chao = el.radio.getBoundingClientRect().top - t.top - ESPACO_BALAO_RADIO;
+  const altura = chao - topo - ESPACO_PAINEL;
+  const largura = Math.max(80, Math.min((t.width - vao * 3) / 2, altura / PROPORCAO, larguraCarta()));
+  return { t, vao, topo, largura, altura: largura * PROPORCAO };
+}
+
+function posicaoLadoALado(lado) {
+  const { t, vao, topo, largura, altura } = medidasLadoALado();
+  const base = larguraCarta();
+  const cx = t.width / 2 + (lado === JOGADOR ? -1 : 1) * (vao / 2 + largura / 2);
+  const cy = topo + altura / 2;
+  return { x: cx - base / 2, y: cy - (base * PROPORCAO) / 2, s: largura / base, rot: lado === JOGADOR ? -2 : 2 };
+}
+
+// O painel fica no centro do vão entre as cartas (ou, com as cartas lado a lado no celular, embaixo delas).
 function posicionarRevelacao() {
   const t = el.tabuleiro.getBoundingClientRect();
   const j = el.slot[JOGADOR].getBoundingClientRect();
   const c = el.slot[COMPUTADOR].getBoundingClientRect();
-  const [x, y] = ladoALado()
-    ? [(j.right + c.left) / 2, (j.top + j.bottom) / 2]
-    : [t.left + t.width / 2, (c.bottom + j.top) / 2];
+  let x;
+  let y;
+  if (mesa.emJogo[JOGADOR]?.aoLado) {
+    const { topo, altura } = medidasLadoALado();
+    x = t.left + t.width / 2;
+    y = t.top + topo + altura + 8 + el.revelacao.offsetHeight / 2;
+  } else if (ladoALado()) {
+    [x, y] = [(j.right + c.left) / 2, (j.top + j.bottom) / 2];
+  } else {
+    [x, y] = [t.left + t.width / 2, (c.bottom + j.top) / 2];
+  }
   el.revelacao.style.left = `${x - t.left}px`;
   el.revelacao.style.top = `${y - t.top}px`;
 }
@@ -629,7 +675,10 @@ function preencherLado(painel, carta, chave, maior, classe) {
 
 function mostrarRevelacao(r) {
   const resultado = { [JOGADOR]: 'vitoria', [COMPUTADOR]: 'derrota', [EMPATE]: 'empate' }[r.vencedor];
-  el.revelacao.className = `revelacao ${resultado}${ladoALado() ? '' : ' empilhado'}`;
+  // com as cartas lado a lado (computador, celular deitado ou na revelação do celular em pé), você vem primeiro no painel
+  const aoLado = Boolean(mesa.emJogo[JOGADOR]?.aoLado);
+  const empilhado = !ladoALado() && !aoLado;
+  el.revelacao.className = `revelacao ${resultado}${empilhado ? ' empilhado' : ''}${aoLado ? ' compacta' : ''}`;
   el.mensagem.textContent = {
     [JOGADOR]: 'Você leva!',
     [COMPUTADOR]: `${rival().nome} leva!`,
@@ -643,7 +692,8 @@ function mostrarRevelacao(r) {
   const maior = Math.max(meu, dele);
   const classe = lado => r.vencedor === EMPATE ? 'empata' : r.vencedor === lado ? 'ganha' : 'perde';
   const superTrunfo = r.motivo === 'superTrunfo';
-  $('comparacao-titulo').textContent = superTrunfo ? 'Super PANC' : rotuloCurto(atributo);
+  if (superTrunfo) $('comparacao-titulo').replaceChildren(brilhoSuperPanc());
+  else $('comparacao-titulo').textContent = rotuloCurto(atributo);
   $('icone-atributo').setAttribute('href', `#i-${superTrunfo ? 'super' : chave}`);
   // quando o rival escolheu o atributo, o rosto dele aparece no título
   const escolheu = $('quem-escolheu');
@@ -698,15 +748,28 @@ function mostrarExplicacaoDepois(r) {
   });
 }
 
-// Texto em partes (js/explicacao.js): o que vem em { destaque } fica em negrito.
+// Texto em partes (js/explicacao.js): o que vem em { destaque } fica em negrito, e "Super PANC" brilha.
 function escreverPartes(elemento, partes) {
   elemento.replaceChildren(...partes.map(p => {
     if (typeof p === 'string') return p;
+    if (p.superPanc) return brilhoSuperPanc(p.superPanc);
     const b = document.createElement('b');
     b.textContent = p.destaque;
     return b;
   }));
 }
+
+// "Super PANC" brilha em qualquer texto do jogo, como a carta quando aparece (a etiqueta dourada, com
+// o reflexo passando e estrelinhas): o ar de magia da Ora-pro-nóbis.
+function brilhoSuperPanc(texto = 'Super PANC') {
+  const span = document.createElement('span');
+  span.className = 'super-panc';
+  span.textContent = texto;
+  return span;
+}
+
+// Escreve um texto qualquer (faixa de plantão, rádio, tutorial) com o brilho em cada "Super PANC".
+const escreverTexto = (elemento, texto) => escreverPartes(elemento, marcarSuperPanc(texto));
 
 function mostrarExplicacao(r) {
   const e = explicarRodada(r, rival().nome);
@@ -763,7 +826,8 @@ function montarMiniCartas(r) {
     const valor = item.querySelector('.mini-valor');
     if (superPanc) {
       valor.classList.add('mini-tipo');
-      valor.textContent = carta.superTrunfo ? '★ Super PANC' : 'hortaliça comum';
+      if (carta.superTrunfo) valor.replaceChildren(brilhoSuperPanc());
+      else valor.textContent = 'hortaliça comum';
     } else {
       valor.innerHTML = '<i class="estrelas"></i><b><small></small></b>';
       valor.querySelector('.estrelas').style.setProperty('--n', carta.estrelas[r.atributo]);
@@ -818,7 +882,9 @@ async function prepararRodada() {
     reagir('neutro');
     minha.el.classList.add('escolhendo');
     minha.el.querySelectorAll('.faixa').forEach(f => { f.disabled = false; });
-    minha.el.querySelector('.faixa').focus({ preventScroll: true });
+    // no celular, a escolha é na carta ampliada: a carta pequena só chama o toque (as faixas não parecem botões)
+    minha.el.classList.toggle('ampliar', modoToque());
+    if (!modoToque()) minha.el.querySelector('.faixa').focus({ preventScroll: true });
   } else {
     // o rival pensa (só com a cara e a carta balançando) e escolhe
     reagir('pensando');
@@ -845,7 +911,7 @@ async function resolverRodada(chave) {
   resolvendo = true;
   const minha = mesa.emJogo[JOGADOR];
   const dele = mesa.emJogo[COMPUTADOR];
-  minha.el.classList.remove('escolhendo');
+  minha.el.classList.remove('escolhendo', 'ampliar');
   minha.el.querySelectorAll('.faixa').forEach(f => { f.disabled = true; });
   minha.el.querySelector(`.faixa[data-chave="${chave}"]`).classList.add('escolhida');
 
@@ -855,10 +921,21 @@ async function resolverRodada(chave) {
   if (r.vencedor === EMPATE) seguidas = { lado: null, n: 0 };
   else seguidas = { lado: r.vencedor, n: seguidas.lado === r.vencedor ? seguidas.n + 1 : 1 };
 
-  // Revela a carta do computador: levanta, vira e pousa no mesmo lugar
   dele.el.classList.remove('pensando');
+  // Celular em pé: antes de tudo, as duas cartas vêm para o meio, lado a lado, para dar para comparar
+  const aoLado = !ladoALado();
+  if (aoLado) {
+    const de = { [JOGADOR]: posicaoEmJogo(JOGADOR), [COMPUTADOR]: posicaoEmJogo(COMPUTADOR) };
+    minha.aoLado = true;
+    dele.aoLado = true;
+    for (const item of [minha, dele]) item.el.classList.add('ao-lado'); // por cima da cesta
+    await Promise.all([JOGADOR, COMPUTADOR].map(lado => voar(mesa.emJogo[lado].el, de[lado], posicaoEmJogo(lado), { duracao: TEMPO.aoLado })));
+    if (g !== geracao) return;
+  }
+
+  // Revela a carta do computador: levanta, vira e pousa no mesmo lugar
   Sons.tocar('virar');
-  const lugar = posicaoEm(el.slot[COMPUTADOR]);
+  const lugar = posicaoEmJogo(COMPUTADOR);
   await voar(dele.el, lugar, lugar, { virarPara: 'frente', duracao: TEMPO.revelar });
   if (g !== geracao) return;
   Sons.tocar('madeira');
@@ -882,7 +959,14 @@ async function resolverRodada(chave) {
   // No Super Trunfo, a carta faz a entrada especial antes da comparação.
   reagir({ [JOGADOR]: 'frustrado', [COMPUTADOR]: 'comemorando', [EMPATE]: 'pensando' }[r.vencedor]);
   const comentarios = transmitir(r.fim ? eventoDoFim(r) : eventoDaRodada(r, seguidas.n), r);
+  // celular em pé: um tempo para olhar as duas cartas viradas, lado a lado, antes do painel
+  if (aoLado) {
+    for (const lado of [JOGADOR, COMPUTADOR]) mesa.emJogo[lado].el.classList.add('na-mesa');
+    await pausa(movimentoReduzido() ? 300 : TEMPO.verCartas);
+    if (g !== geracao) return;
+  }
   if (r.motivo === 'superTrunfo') {
+    Musica.mudarTema('magia'); // a música da Super PANC fica até a próxima rodada
     await entradaSuperTrunfo(r.vencedor);
     if (g !== geracao) return;
   }
@@ -922,11 +1006,17 @@ async function entradaSuperTrunfo(lado) {
   const t = el.tabuleiro.getBoundingClientRect();
   const largura = larguraCarta();
   const altura = largura * PROPORCAO;
-  // no celular em pé, o letreiro fica mais baixo (embaixo do rival): a carta desce um pouco
-  const emPe = !ladoALado();
-  const escala = Math.min(1.25, (t.height * (emPe ? 0.62 : 0.7)) / altura);
   const cx = t.width / 2;
-  const cy = t.height * (emPe ? 0.62 : 0.57);
+  let escala = Math.min(1.25, (t.height * 0.7) / altura);
+  let cy = t.height * 0.57;
+  el.stLetreiro.hidden = false;
+  if (!ladoALado()) {
+    // celular em pé: a carta fica entre o letreiro e o balão do rádio (que fica acima da faixa de plantão)
+    const letreiro = el.stLetreiro.offsetTop + el.stLetreiro.offsetHeight + 12;
+    const chao = el.radio.getBoundingClientRect().top - t.top - ESPACO_BALAO_RADIO;
+    escala = Math.min(1.25, Math.max(150, chao - letreiro) / altura);
+    cy = letreiro + (altura * escala) / 2;
+  }
   const centro = { x: cx - largura / 2, y: cy - altura / 2, s: escala, rot: 0 };
   const lugar = posicaoEmJogo(lado);
 
@@ -935,7 +1025,6 @@ async function entradaSuperTrunfo(lado) {
   el.stFundo.style.setProperty('--tam', `${altura * escala * 1.9}px`);
   el.tabuleiro.classList.add('st-ativo');
   el.stFundo.hidden = false;
-  el.stLetreiro.hidden = false;
   reanimar(el.stLetreiro, 'entrando');
   item.el.classList.add('em-destaque', 'holo');
   await voar(item.el, lugar, centro, { duracao: TEMPO.stEntrar });
@@ -1113,7 +1202,7 @@ async function recolherCartas(r) {
   const origens = [JOGADOR, COMPUTADOR].map(posicaoEmJogo);
   mesa.emJogo = { [JOGADOR]: null, [COMPUTADOR]: null };
   for (const item of naMesa) {
-    item.el.classList.remove('na-mesa', 'escolhendo', 'vitoria', 'derrota', 'empate', 'super-trunfo');
+    item.el.classList.remove('na-mesa', 'escolhendo', 'vitoria', 'derrota', 'empate', 'super-trunfo', 'ao-lado');
     item.el.querySelectorAll('.faixa').forEach(f => f.classList.remove('escolhida'));
   }
 
@@ -1170,6 +1259,7 @@ async function continuar() {
   esconderRevelacao();
   pararTransmissao();
   Sons.pararVoz();
+  Musica.mudarTema('samba');
 
   await recolherCartas(ultimaRodada);
   if (g !== geracao) return;
@@ -1225,8 +1315,8 @@ function mostrarFim() {
   montarPodio(r.campeao);
   colarNoAlbum();
   // narrador e Tião já falaram do fim na última rodada; aqui fica a mesma faixa, e o rival só reage com a cara
-  $('fim-narrador-texto').textContent = plantaoFinal
-    || textoDoBastidor(eventoDoFim(r), { rival: rival().nome, meu, dele }, falasUsadas);
+  escreverTexto($('fim-narrador-texto'), plantaoFinal
+    || textoDoBastidor(eventoDoFim(r), { rival: rival().nome, meu, dele }, falasUsadas));
   Sons.tocar({ [JOGADOR]: 'fimVitoria', [COMPUTADOR]: 'fimDerrota', [EMPATE]: 'fimEmpate' }[r.campeao]);
   mostrarTela('fim');
   $('botao-de-novo').focus({ preventScroll: true }); // a tela começa do alto, com o resultado
@@ -1371,9 +1461,10 @@ function voltarParaVitrine() {
   Sons.pararVoz();
   aplicarNome('');
   entrarNoAlbum('');
-  // a próxima pessoa vê o tutorial e começa com "avançar sozinho" desligado
+  // a próxima pessoa vê o tutorial e começa com "avançar sozinho" desligado e o rádio ligado
   tutorialVisto = false;
   config.auto = false;
+  config.radio = true;
   atualizarControles();
   mostrarTela('vitrine');
 }
@@ -1385,19 +1476,39 @@ function trocarRival() {
 
 // ---------- Tutorial: as regras e os botões da partida, antes da primeira rodada de cada pessoa ----------
 
-// Os botões explicados, um de cada vez, na ordem em que aparecem.
+// Depois das regras, um passo de cada vez, com o anel em volta do que é explicado: três cartas de exemplo
+// (a continuação do "Como jogar": hortaliça comum, PANC e Super PANC) e os botões da partida.
+// "tipo" liga o passo a uma das cartas; "magia" troca a música pelo tema da Super PANC.
+const CARTAS_DO_TUTORIAL = { comum: 'Brócolis', panc: 'Jambu', super: 'Ora-pro-nóbis' };
+const cartaDoTutorial = tipo => document.querySelector(`.tutorial-carta[data-tipo="${tipo}"]`);
+const tocarOuClicar = () => (modoToque() ? 'tocar' : 'clicar');
 const PASSOS_TUTORIAL = [
-  { alvo: () => document.querySelector('.controles .botao-musica'), titulo: 'Som',
-    texto: 'Aqui você ajusta a música, os efeitos e as vozes do narrador.' },
-  { alvo: () => el.auto, titulo: 'Avançar sozinho',
-    texto: 'Ligado, as rodadas passam sozinhas, sem precisar tocar em “Próxima rodada”. Ele começa desligado.' },
-  { alvo: () => el.sair, titulo: 'Sair da partida',
-    texto: 'Toque duas vezes para encerrar a partida e voltar ao início.' },
+  { grupo: 'As cartas', tipo: 'comum', alvo: () => cartaDoTutorial('comum'), titulo: 'Hortaliça comum',
+    texto: () => 'Metade das cartas é de hortaliças comuns, como o Brócolis, fáceis de achar na feira. ' +
+      'Elas jogam pelo número: ganha o maior valor no atributo escolhido.' },
+  { grupo: 'As cartas', tipo: 'panc', alvo: () => cartaDoTutorial('panc').querySelector('.selo'), titulo: 'PANC',
+    texto: () => 'Repare na etiqueta PANC no alto da carta: o Jambu é uma planta alimentícia não convencional, ' +
+      'que muita gente nem sabe que dá para comer. A outra metade das cartas é de PANCs, e elas também jogam pelo número.' },
+  { grupo: 'As cartas', tipo: 'super', alvo: () => cartaDoTutorial('super'), titulo: 'Super PANC', magia: true,
+    texto: () => 'A Ora-pro-nóbis é a Super PANC, a carta mais especial do jogo: ela vence qualquer hortaliça comum, ' +
+      'seja qual for o atributo! Só contra outra PANC é que vale o número.' },
+  { grupo: 'Os botões', alvo: () => document.querySelector('.controles .botao-musica'), titulo: 'Som',
+    texto: () => 'Aqui você ajusta a música, os efeitos e as vozes do narrador.' },
+  { grupo: 'Os botões', alvo: () => el.botaoRadio, titulo: 'Rádio',
+    texto: () => 'O narrador Agrião Bueno e o comentarista Tião da Xepa contam cada rodada pelo rádio. ' +
+      `Ele começa ligado; para desligar (ou ligar de novo), é só ${tocarOuClicar()} nele.` },
+  { grupo: 'Os botões', alvo: () => el.auto, titulo: 'Avançar sozinho',
+    texto: () => `Ligado, as rodadas passam sozinhas, sem precisar ${tocarOuClicar()} em “Próxima rodada”. Ele começa desligado.` },
+  { grupo: 'Os botões', alvo: () => el.sair, titulo: 'Sair da partida',
+    texto: () => `${modoToque() ? 'Toque' : 'Clique'} duas vezes para encerrar a partida e voltar ao início.` },
 ];
-const tutorial = { passo: null, fim: null }; // passo: -1 (regras), 0 a 2 (botões), null (fechado)
+const tutorial = { passo: null, fim: null }; // passo: -1 (regras), um índice de PASSOS_TUTORIAL ou null (fechado)
 
 // Mostra o tutorial e resolve quando a pessoa termina (ou pula).
 function executarTutorial() {
+  for (const [tipo, nome] of Object.entries(CARTAS_DO_TUTORIAL)) {
+    montarFrente(cartaDoTutorial(tipo).querySelector('.face'), CARTAS.find(c => c.nome === nome));
+  }
   $('tutorial-regra-escolha').innerHTML = modoToque()
     ? 'Na sua vez, <b>toque na sua carta</b> e escolha um atributo. <b>Ganha o maior número!</b>'
     : 'Na sua vez, <b>clique num atributo</b> da sua carta. <b>Ganha o maior número!</b>';
@@ -1412,19 +1523,30 @@ function executarTutorial() {
 function mostrarPassoTutorial(i) {
   tutorial.passo = i;
   const regras = i < 0;
-  $('tutorial').classList.toggle('nas-regras', regras); // nas regras, o fundo todo escurece; nos botões, o anel faz isso
+  const passo = regras ? null : PASSOS_TUTORIAL[i];
+  $('tutorial').classList.toggle('nas-regras', regras); // nas regras, o fundo todo escurece; nos passos, o anel faz isso
   $('tutorial-regras').hidden = !regras;
+  $('tutorial-cartas').hidden = !passo?.tipo;
   $('tutorial-foco').hidden = regras;
   $('tutorial-dica').hidden = regras;
+  // no passo da Super PANC, a música vira o tema dela; fora dele, samba
+  Musica.mudarTema(passo?.magia ? 'magia' : 'samba');
   if (regras) {
     $('tutorial-regras').scrollTop = 0;
     $('tutorial-entendi').focus({ preventScroll: true });
     return;
   }
-  const passo = PASSOS_TUTORIAL[i];
-  $('tutorial-passo').textContent = `${i + 1} de ${PASSOS_TUTORIAL.length}`;
-  $('tutorial-dica-titulo').textContent = passo.titulo;
-  $('tutorial-dica-texto').textContent = passo.texto;
+  // a carta do passo fica em foco (na PANC, a etiqueta cresce; a Super PANC ganha raios e brilho)
+  document.querySelectorAll('.tutorial-carta').forEach(carta => {
+    carta.classList.toggle('em-foco', carta.dataset.tipo === passo.tipo);
+    carta.classList.toggle('magica', carta.dataset.tipo === passo.tipo && Boolean(passo.magia));
+  });
+  const doGrupo = PASSOS_TUTORIAL.filter(p => p.grupo === passo.grupo);
+  $('tutorial-passo').textContent = `${passo.grupo} · ${doGrupo.indexOf(passo) + 1} de ${doGrupo.length}`;
+  escreverTexto($('tutorial-dica-titulo'), passo.titulo);
+  escreverTexto($('tutorial-dica-texto'), passo.texto());
+  $('tutorial-dica').classList.toggle('magica', Boolean(passo.magia));
+  $('tutorial-foco').classList.toggle('retangular', Boolean(passo.tipo));
   $('tutorial-proximo').textContent = i === PASSOS_TUTORIAL.length - 1 ? 'Começar!' : 'Próximo';
   posicionarFoco();
   reanimar($('tutorial-dica'), 'surgindo');
@@ -1443,16 +1565,20 @@ function fecharTutorial() {
   if (tutorial.passo === null) return;
   tutorial.passo = null;
   $('tutorial').hidden = true;
+  Musica.mudarTema('samba');
   const fim = tutorial.fim;
   tutorial.fim = null;
   if (fim) fim();
 }
 
-// O anel fica em volta do botão do passo (a sombra enorme dele escurece o resto da tela) e a dica, ao lado,
+// O anel fica em volta do que o passo explica (a sombra enorme dele escurece o resto da tela) e a dica, ao lado,
 // onde couber: embaixo (computador), à direita (celular em pé, com os botões na lateral), em cima ou à esquerda.
+// Nas cartas, a dica fica ao lado da fileira inteira (para não cobrir as outras), com o bico apontando o alvo.
 function posicionarFoco() {
-  const alvo = PASSOS_TUTORIAL[tutorial.passo].alvo().getBoundingClientRect();
-  const folga = 7;
+  const passo = PASSOS_TUTORIAL[tutorial.passo];
+  const alvo = passo.alvo().getBoundingClientRect();
+  const ancora = passo.tipo ? $('tutorial-cartas-fila').getBoundingClientRect() : alvo;
+  const folga = passo.tipo ? 6 : 7;
   Object.assign($('tutorial-foco').style, {
     left: `${alvo.left - folga}px`,
     top: `${alvo.top - folga}px`,
@@ -1468,14 +1594,14 @@ function posicionarFoco() {
   let lado;
   let x;
   let y;
-  if (alvo.bottom + distancia + d.height <= innerHeight - margem) {
-    lado = 'abaixo'; x = cx - d.width / 2; y = alvo.bottom + distancia;
-  } else if (alvo.right + distancia + d.width <= innerWidth - margem) {
-    lado = 'direita'; x = alvo.right + distancia; y = cy - d.height / 2;
-  } else if (alvo.top - distancia - d.height >= margem) {
-    lado = 'acima'; x = cx - d.width / 2; y = alvo.top - distancia - d.height;
+  if (ancora.bottom + distancia + d.height <= innerHeight - margem) {
+    lado = 'abaixo'; x = cx - d.width / 2; y = ancora.bottom + distancia;
+  } else if (ancora.right + distancia + d.width <= innerWidth - margem) {
+    lado = 'direita'; x = ancora.right + distancia; y = cy - d.height / 2;
+  } else if (ancora.top - distancia - d.height >= margem) {
+    lado = 'acima'; x = cx - d.width / 2; y = ancora.top - distancia - d.height;
   } else {
-    lado = 'esquerda'; x = alvo.left - distancia - d.width; y = cy - d.height / 2;
+    lado = 'esquerda'; x = ancora.left - distancia - d.width; y = cy - d.height / 2;
   }
   const limitar = (v, min, max) => Math.min(Math.max(v, min), max);
   x = limitar(x, margem, innerWidth - d.width - margem);
@@ -1706,7 +1832,6 @@ function carregarPreferencias() {
     if (salvas.dificuldade in DIFICULDADES) config.dificuldade = salvas.dificuldade;
     if (typeof salvas.som === 'boolean') config.som = salvas.som;
     if (typeof salvas.voz === 'boolean') config.voz = salvas.voz;
-    if (typeof salvas.radio === 'boolean') config.radio = salvas.radio;
     for (const chave of ['volMusica', 'volSons']) {
       if (Number.isInteger(salvas[chave]) && salvas[chave] >= 0 && salvas[chave] <= 5) config[chave] = salvas[chave];
     }
@@ -1718,7 +1843,8 @@ function carregarPreferencias() {
 }
 
 function salvarPreferencias() {
-  const { auto, ...guardar } = config; // "avançar sozinho" não fica guardado: sempre começa desligado
+  // "avançar sozinho" e o rádio não ficam guardados: cada pessoa começa com o avanço desligado e o rádio ligado
+  const { auto, radio, ...guardar } = config;
   try { localStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(guardar)); } catch (e) { /* ignora */ }
 }
 
@@ -1756,7 +1882,7 @@ el.continuar.addEventListener('click', continuar);
 // Depois da rodada, um toque num ponto livre da mesa adianta: na comparação, mostra a explicação;
 // na explicação (fora da placa), segue para a próxima rodada quando o botão já estiver liberado.
 el.tabuleiro.addEventListener('click', evento => {
-  if (evento.target.closest('.carta, button, .explicacao-placa')) return;
+  if (evento.target.closest('button, .explicacao-placa')) return;
   if (aoTocarComparacao) aoTocarComparacao();
   else if (!el.explicacao.hidden && !el.continuar.disabled) continuar();
 });

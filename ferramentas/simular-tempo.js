@@ -9,7 +9,8 @@ const PARTIDAS = 20000;
 // Tempos (em segundos) da interface — os mesmos de TEMPO em js/ui.js.
 const TEMPO = {
   inicio: 6.1,          // apito, abertura do narrador, respiro e comentário do Tião (~2,2 s) antes das cartas
-  tutorial: 30,         // explicação das regras e dos botões, na primeira partida de cada pessoa (não entra na média)
+  tutorial: 40,         // regras, as três cartas de exemplo e os botões, na primeira partida de cada pessoa (não entra na média)
+  ladoALadoCelular: 1.5, // celular em pé: cartas indo para o meio (0,45 s) e um segundo lado a lado (não entra na média)
   computadorPensa: 2.4, // o rival "pensa", com o aviso "Vez do Seu Zé jogar" na mesa (ele não fala)
   revelar: 0.7,         // carta do rival levantando e virando
   // "Próxima rodada" só libera quando narrador (~1,9 s) + respiro + Tião (~2,2 s) terminam (a comparação de
@@ -65,6 +66,7 @@ function duracao(rodadas, turnosJogador, segEscolha) {
 }
 
 console.log(`Na primeira partida de cada pessoa, some ~${TEMPO.tutorial} s da explicação inicial (ou ~2 s, se ela pular).`);
+console.log(`No celular em pé, cada rodada leva ~${TEMPO.ladoALadoCelular.toLocaleString('pt-BR')} s a mais (as cartas vêm para o meio, lado a lado, antes da comparação).`);
 for (const [nome, [ej, ec]] of Object.entries({
   'Computador fácil (aleatório) × jogador aleatório': [estrategias.aleatoria, estrategias.aleatoria],
   'Computador difícil × jogador que escolhe bem': [estrategias.melhorAtributo, estrategias.melhorAtributo],
