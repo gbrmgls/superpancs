@@ -30,7 +30,7 @@ const CURIOSIDADES = {
   21: 'Empanada e frita, a folha aveludada lembra peixe frito. Daí o nome.',
   22: 'Tem folhas carnudas e suculentas, boas cruas na salada ou refogadas.',
   23: 'Nasce sozinha no meio da horta e é uma das folhas mais ricas em ômega-3.',
-  24: 'É um cacto com folhas! Tem tanta proteína que ganhou o apelido de "carne de pobre".',
+  24: 'É um cacto com folhas! Seca e moída, vira uma farinha tão rica em proteína que ganhou o apelido de "carne de pobre".',
   25: 'As flores coloridas são comestíveis e têm um sabor picante, parecido com o do agrião.',
   26: 'Trepadeira de folhas macias, é tradicional no Rio de Janeiro refogada com ovo.',
   27: 'Suas folhas suculentas podem substituir o espinafre em muitas receitas.',

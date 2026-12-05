@@ -9,13 +9,14 @@ const PARTIDAS = 20000;
 // Tempos (em segundos) da interface — os mesmos de TEMPO em js/ui.js.
 const TEMPO = {
   inicio: 6.1,          // apito, abertura do narrador, respiro e comentário do Tião (~2,2 s) antes das cartas
-  tutorial: 40,         // regras, as três cartas de exemplo e os botões, na primeira partida de cada pessoa (não entra na média)
-  ladoALadoCelular: 1.5, // celular em pé: cartas indo para o meio (0,45 s) e um segundo lado a lado (não entra na média)
+  tutorial: 60,         // regras, as três cartas de exemplo, a mesa e os botões, na primeira partida de cada pessoa (não entra na média)
+  ladoALadoCelular: 0.5, // celular em pé: as cartas indo para o meio, lado a lado (0,45 s) (não entra na média)
   computadorPensa: 2.4, // o rival "pensa", com o aviso "Vez do Seu Zé jogar" na mesa (ele não fala)
+  mostrarRival: 1.5,    // na vez do rival, a pessoa toca na carta dele para virar (com o avanço automático, 1,5 s)
   revelar: 0.7,         // carta do rival levantando e virando
-  // "Próxima rodada" só libera quando narrador (~1,9 s) + respiro + Tião (~2,2 s) terminam (a comparação de
-  // 2,2 s cabe nesse tempo); depois, ~5 s para ler a explicação e tocar no botão (o avanço automático espera 6 s)
-  resultado: 4.8 + 5,
+  // cartas paradas (1,2 s), comparação com a faixa de plantão (2 s), narrador (~1,9 s) + respiro + Tião (~2,2 s),
+  // e só então a explicação: ~5 s para ler e tocar em "Próxima rodada" (o avanço automático espera 6 s)
+  resultado: 1.2 + 2 + 4.8 + 5,
   recolher: 1.52,       // cartas indo para a pilha do vencedor + compra da rodada seguinte (2 × (0,65 + 0,11))
 };
 const PERFIS = { 'rápido': 3, 'típico': 6, 'pensativo': 10 }; // segundos para o jogador escolher
@@ -62,11 +63,11 @@ const minSeg = segundos => {
 function duracao(rodadas, turnosJogador, segEscolha) {
   const turnosComputador = rodadas - turnosJogador;
   const comum = TEMPO.revelar + TEMPO.resultado + TEMPO.recolher;
-  return TEMPO.inicio + turnosJogador * (segEscolha + comum) + turnosComputador * (TEMPO.computadorPensa + comum);
+  return TEMPO.inicio + turnosJogador * (segEscolha + comum) + turnosComputador * (TEMPO.computadorPensa + TEMPO.mostrarRival + comum);
 }
 
 console.log(`Na primeira partida de cada pessoa, some ~${TEMPO.tutorial} s da explicação inicial (ou ~2 s, se ela pular).`);
-console.log(`No celular em pé, cada rodada leva ~${TEMPO.ladoALadoCelular.toLocaleString('pt-BR')} s a mais (as cartas vêm para o meio, lado a lado, antes da comparação).`);
+console.log(`No celular em pé, cada rodada leva ~${TEMPO.ladoALadoCelular.toLocaleString('pt-BR')} s a mais (as cartas vêm para o meio, lado a lado, antes de a do rival virar).`);
 for (const [nome, [ej, ec]] of Object.entries({
   'Computador fácil (aleatório) × jogador aleatório': [estrategias.aleatoria, estrategias.aleatoria],
   'Computador difícil × jogador que escolhe bem': [estrategias.melhorAtributo, estrategias.melhorAtributo],

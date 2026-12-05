@@ -261,10 +261,10 @@
     <div id="st-fundo" class="st-fundo" aria-hidden="true" hidden><div class="st-raios"></div></div>
     <p id="st-letreiro" class="st-letreiro" aria-hidden="true" hidden>Super PANC!</p>
 
-    <!-- Revelação: letreiro do resultado e comparação dos valores no centro da mesa -->
+    <!-- Revelação: comparação dos valores no centro da mesa (quem leva fica para a explicação; #mensagem é só para leitores de tela) -->
     <!-- Resultado da rodada: o máximo em desenho (mascotes, ícones, cesta); o texto completo vai em #detalhe, para leitores de tela -->
     <section id="revelacao" class="revelacao" aria-labelledby="mensagem" aria-describedby="detalhe" hidden>
-      <p id="mensagem" class="letreiro-rodada"></p>
+      <p id="mensagem" class="so-leitor"></p>
       <div class="comparacao" aria-hidden="true">
         <span class="comparacao-titulo">
           <img id="quem-escolheu" class="quem-escolheu" alt="" hidden>
@@ -275,6 +275,11 @@
         <div id="lado-jogador" class="lado"><span class="quem"><img alt=""></span><span class="valor"></span><span class="barra"><i></i></span></div>
         <span id="diferenca" class="dif"></span>
       </div>
+      <!-- com a explicação fechada (X), a mesa fica à vista com estes dois botões -->
+      <div id="revelacao-acoes" class="revelacao-acoes" hidden>
+        <button id="botao-rever" class="botao botao-sec" type="button">Explicação</button>
+        <button id="botao-seguir" class="botao" type="button">Próxima rodada</button>
+      </div>
       <p id="detalhe" class="so-leitor"></p>
     </section>
 
@@ -283,12 +288,16 @@
       <p class="anuncio-vez-faixa"><b id="anuncio-vez-titulo"></b><small id="anuncio-vez-sub"></small></p>
     </div>
 
-    <!-- Por que ganhou? Depois da comparação, a tela extra explica a rodada em palavras, com o mascote
-         (animação) da carta vencedora; no empate, os dois mascotes. O texto vem de js/explicacao.js. -->
+    <!-- Por que ganhou? Depois da comparação e da transmissão, a tela extra explica a rodada em palavras, com o
+         mascote (animação) da carta vencedora (no empate, os dois) e as duas cartas lado a lado, cada uma com
+         "Conheça a planta" e "Conheça o esporte". O texto vem de js/explicacao.js. O X fecha e mostra a mesa. -->
     <section id="explicacao" class="explicacao" aria-labelledby="explicacao-pergunta" aria-describedby="explicacao-texto" hidden>
       <div class="explicacao-fundo"></div>
       <div class="explicacao-placa">
         <span id="explicacao-resultado" class="explicacao-resultado"></span>
+        <button id="explicacao-fechar" class="explicacao-fechar" type="button" aria-label="Fechar a explicação e ver a mesa" title="Fechar e ver a mesa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
         <div id="explicacao-mascotes" class="explicacao-mascotes" aria-hidden="true"></div>
         <div class="explicacao-corpo">
           <p class="explicacao-escolha">
@@ -297,10 +306,10 @@
           </p>
           <h2 id="explicacao-pergunta" class="explicacao-pergunta"></h2>
           <p id="explicacao-texto" class="explicacao-texto"></p>
-          <ul id="explicacao-cartas" class="explicacao-cartas" aria-hidden="true"></ul>
           <div id="explicacao-notas" class="explicacao-notas"></div>
-          <button id="botao-continuar" class="botao-continuar" type="button">Próxima rodada</button>
         </div>
+        <div id="explicacao-cartas" class="explicacao-cartas"></div>
+        <button id="botao-continuar" class="botao-continuar" type="button">Próxima rodada</button>
       </div>
     </section>
     <!-- Radinho da transmissão: quando o narrador (Agrião Bueno, à esquerda) ou o Tião da Xepa (à direita) falam,
@@ -407,7 +416,28 @@
   <div class="zoom-fundo"></div>
   <div id="zoom-carta" class="zoom-carta"></div>
   <p id="zoom-dica" class="zoom-dica"></p>
+  <div id="zoom-acoes" class="botoes-ficha zoom-acoes" hidden></div>
   <button id="zoom-fechar" class="botao zoom-fechar" type="button">Fechar</button>
+</div>
+
+<!-- Ficha "Conheça a planta" / "Conheça o esporte": tudo o que está na carta, explicado, e uma curiosidade
+     (os textos vêm de js/informacoes.js) -->
+<div id="ficha" class="ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo" hidden>
+  <div class="ficha-fundo"></div>
+  <section class="ficha-placa">
+    <button id="ficha-fechar" class="ficha-fechar" type="button" aria-label="Fechar" title="Fechar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <header class="ficha-topo">
+      <img id="ficha-imagem" class="ficha-imagem" alt="">
+      <div>
+        <span id="ficha-rotulo" class="ficha-rotulo"></span>
+        <h2 id="ficha-titulo" class="ficha-titulo"></h2>
+        <p id="ficha-subtitulo" class="ficha-subtitulo"></p>
+      </div>
+    </header>
+    <div id="ficha-corpo" class="ficha-corpo"></div>
+  </section>
 </div>
 
 <!-- Álbum de figurinhas: uma por carta, colada ao vencer uma rodada com ela -->
@@ -560,6 +590,7 @@
 <script src="js/falas-dados.js"></script>
 <script src="js/falas.js"></script>
 <script src="js/album.js"></script>
+<script src="js/informacoes.js"></script>
 <script src="js/sons.js"></script>
 <script src="js/musica.js"></script>
 <script src="js/cadastro.js"></script>

@@ -864,6 +864,10 @@ h1 { margin: 0; font-weight: 400; }
 .revelacao.compacta .quem { width: 34px; height: 34px; }
 .revelacao.compacta .valor { font-size: 22px; }
 .revelacao.compacta .dif { grid-column: 1 / -1; margin-top: 6px; }
+/* Com a explicação fechada (X): embaixo da comparação, abrir de novo ou seguir */
+.revelacao-acoes { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; margin-top: 4px; }
+.revelacao-acoes .botao { flex: 1 1 auto; }
+.revelacao-acoes .botao { font-size: 17px; padding: 7px 16px; border-width: 3px; border-radius: 14px; box-shadow: 0 4px 0 var(--tinta); white-space: nowrap; }
 .lado {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);
@@ -976,13 +980,14 @@ h1 { margin: 0; font-weight: 400; }
 .explicacao-placa {
   position: relative;
   z-index: 40;
-  width: min(700px, 100%);
+  width: min(720px, 100%);
   max-height: 100%;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 170px minmax(0, 1fr);
+  grid-template-areas: "mascote corpo" "cartas cartas" "seguir seguir";
   align-items: center;
-  gap: 8px 22px;
-  padding: 30px 26px 22px 16px;
+  gap: 10px 22px;
+  padding: 30px 26px 20px 16px;
   background: var(--creme);
   border: 4px solid var(--tinta);
   border-radius: 22px;
@@ -1012,7 +1017,7 @@ h1 { margin: 0; font-weight: 400; }
 .explicacao.derrota .explicacao-resultado { background: var(--lona); }
 .explicacao.empate .explicacao-resultado { background: var(--empate); color: var(--tinta); }
 /* o mascote (animação) da carta vencedora; no empate, os dois, um de frente para o outro */
-.explicacao-mascotes { align-self: center; display: flex; justify-content: center; align-items: flex-end; min-height: 120px; }
+.explicacao-mascotes { grid-area: mascote; align-self: center; display: flex; justify-content: center; align-items: flex-end; min-height: 120px; }
 .explicacao-mascote {
   display: block;
   width: 100%;
@@ -1026,7 +1031,27 @@ h1 { margin: 0; font-weight: 400; }
   from { opacity: 0; transform: translateY(40px) scale(.6); }
   to   { opacity: 1; transform: none; }
 }
-.explicacao-corpo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.explicacao-corpo { grid-area: corpo; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-right: 30px; }
+/* X: fecha a placa e deixa a mesa à vista (o mesmo botão fecha as fichas) */
+.explicacao-fechar, .ficha-fechar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--creme);
+  border: 3px solid var(--tinta);
+  border-radius: 50%;
+  box-shadow: 0 3px 0 var(--tinta);
+  cursor: pointer;
+}
+.explicacao-fechar:hover, .ficha-fechar:hover { background: #FFF3DC; }
+.explicacao-fechar:active, .ficha-fechar:active { translate: 0 2px; box-shadow: 0 1px 0 var(--tinta); }
+.explicacao-fechar svg, .ficha-fechar svg { width: 18px; height: 18px; fill: none; stroke: var(--tinta); stroke-width: 3.4; stroke-linecap: round; }
 .explicacao-escolha {
   margin: 0;
   display: flex;
@@ -1047,37 +1072,51 @@ h1 { margin: 0; font-weight: 400; }
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-/* as duas cartas em miniatura, com as estrelas e o valor */
-.explicacao-cartas { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.explicacao-cartas li {
+/* As duas cartas da rodada lado a lado (a sua primeiro), com o atributo marcado; ao lado de cada uma,
+   "Conheça a planta" e "Conheça o esporte" */
+.explicacao-cartas { grid-area: cartas; display: flex; justify-content: center; align-items: flex-start; gap: 14px 28px; }
+.explicacao-carta {
+  --carta-exp: 140px;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  grid-template-rows: auto auto;
+  grid-template-columns: var(--carta-exp) auto;
+  grid-template-areas: "dono dono" "face botoes";
   align-items: center;
-  gap: 3px 9px;
-  padding: 6px 10px 7px 6px;
-  background: #fff;
-  border: 3px solid var(--tinta);
-  border-radius: 12px;
-  box-shadow: 0 4px 0 rgba(26, 26, 26, .25);
+  gap: 6px 12px;
+  min-width: 0;
 }
-.explicacao-cartas li.ganha { border-color: var(--vitoria); box-shadow: 0 4px 0 var(--vitoria); }
-.explicacao-cartas li.empata { border-color: var(--empate); box-shadow: 0 4px 0 var(--empate); }
-.explicacao-cartas li.perde { background: #F7EFE0; }
-.explicacao-cartas .quem { width: 40px; height: 40px; border: 2px solid var(--tinta); }
-.mini-nome { min-width: 0; display: flex; flex-direction: column; }
-.mini-nome b { font: 400 16px/1.05 var(--fonte-display); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mini-nome small { font: 700 10px/1.2 var(--fonte-texto); letter-spacing: .08em; text-transform: uppercase; color: #6A5A3A; }
-.mini-valor { display: flex; align-items: center; gap: 8px; }
-.mini-valor .estrelas { --tam: 15px; }
-.mini-valor b { font: 400 22px/1 var(--fonte-display); font-variant-numeric: tabular-nums; }
-.mini-valor small { font: 700 11px var(--fonte-texto); margin-left: 2px; color: #5B6F57; }
-.mini-tipo { font: 800 11px var(--fonte-texto); letter-spacing: .06em; text-transform: uppercase; color: #6A5A3A; }
-li.ganha .mini-tipo { color: var(--lona); }
+.explicacao-carta-dono { grid-area: dono; font: 800 11px/1.1 var(--fonte-texto); letter-spacing: .08em; text-transform: uppercase; color: #6A5A3A; }
+.explicacao-carta-face { grid-area: face; position: relative; width: var(--carta-exp); aspect-ratio: 708 / 1181; }
+.explicacao-carta .face { box-shadow: 0 4px 0 rgba(0, 0, 0, .25); }
+.explicacao-carta.vitoria .face { box-shadow: 0 0 0 4px var(--vitoria), 0 0 22px 4px rgba(63, 191, 79, .45); }
+.explicacao-carta.derrota .face { box-shadow: 0 0 0 4px var(--derrota); filter: saturate(.7); }
+.explicacao-carta.empate .face { box-shadow: 0 0 0 4px var(--empate); }
+.explicacao-carta .botoes-ficha { grid-area: botoes; flex-direction: column; align-items: stretch; }
+.botoes-ficha { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.botao-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px 7px 8px;
+  background: #fff;
+  color: var(--tinta);
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--tinta);
+  font: 800 12.5px/1.15 var(--fonte-texto);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.botao-ficha:hover { background: #FFF3DC; }
+.botao-ficha:active { translate: 0 2px; box-shadow: 0 1px 0 var(--tinta); }
+.botao-ficha:focus-visible { outline: 3px solid var(--milho); outline-offset: 2px; }
+.botao-ficha svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.botao-ficha-planta svg { stroke: #2F7A2B; }
+.botao-ficha-esporte svg { stroke: var(--lona); }
 .explicacao-notas { display: flex; flex-direction: column; gap: 6px; }
 .explicacao-notas:empty { display: none; }
 .explicacao-notas p { margin: 0; padding: 6px 12px; background: #FFF3DC; border: 2px dashed #C9B48A; border-radius: 10px; font: 600 14px/1.35 var(--fonte-texto); }
-.explicacao .botao-continuar { align-self: flex-end; margin-top: 4px; }
+.explicacao .botao-continuar { grid-area: seguir; justify-self: end; margin-top: 2px; }
 
 /* ---------- Tutorial: as regras e, depois, um botão de cada vez em foco ---------- */
 
@@ -1200,6 +1239,7 @@ li.ganha .mini-tipo { color: var(--lona); }
 .tutorial-dica[data-lado="acima"]::before { bottom: -11px; left: calc(var(--bico-x) - 8px); border-width: 0 3px 3px 0; }
 .tutorial-dica[data-lado="direita"]::before { left: -11px; top: calc(var(--bico-y) - 8px); border-width: 0 0 3px 3px; }
 .tutorial-dica[data-lado="esquerda"]::before { right: -11px; top: calc(var(--bico-y) - 8px); border-width: 3px 3px 0 0; }
+.tutorial-dica[data-lado="meio"]::before { display: none; }
 .tutorial-foco.surgindo { animation: surgir .25s ease-out; }
 /* Camadas: cartas (1), carta em foco (2), anel com o escuro (3), a Super PANC por cima do escuro (4), dica (5) */
 .tutorial-foco { z-index: 3; }
@@ -1849,10 +1889,12 @@ li.ganha .mini-tipo { color: var(--lona); }
 .escolhendo .faixa:focus-visible { outline: none; }
 .faixa.escolhida > span, .escolhendo .faixa:hover > span { color: var(--tinta); }
 /* Depois da revelação: o atributo da rodada em verde (venceu) ou vermelho (perdeu); os outros apagam */
-:is(.carta, .zoom-carta).vitoria .faixa.escolhida { background: var(--vitoria); }
-:is(.carta, .zoom-carta).vitoria .faixa.escolhida > span, :is(.carta, .zoom-carta).vitoria .faixa.escolhida > b, :is(.carta, .zoom-carta).vitoria .faixa.escolhida small { color: #fff; }
-:is(.carta, .zoom-carta).derrota .faixa.escolhida { background: #F6D3D3; border-color: var(--derrota); box-shadow: 0 1.2cqw 0 var(--derrota); }
-:is(.carta, .zoom-carta):is(.vitoria, .derrota, .empate) .faixa:not(.escolhida) { opacity: .38; }
+:is(.carta, .zoom-carta, .explicacao-carta).vitoria .faixa.escolhida { background: var(--vitoria); }
+:is(.carta, .zoom-carta, .explicacao-carta).vitoria .faixa.escolhida > span,
+:is(.carta, .zoom-carta, .explicacao-carta).vitoria .faixa.escolhida > b,
+:is(.carta, .zoom-carta, .explicacao-carta).vitoria .faixa.escolhida small { color: #fff; }
+:is(.carta, .zoom-carta, .explicacao-carta).derrota .faixa.escolhida { background: #F6D3D3; border-color: var(--derrota); box-shadow: 0 1.2cqw 0 var(--derrota); }
+:is(.carta, .zoom-carta, .explicacao-carta):is(.vitoria, .derrota, .empate) .faixa:not(.escolhida) { opacity: .38; }
 
 /* Celular, na sua vez: a escolha é na carta ampliada. A carta pequena pisca a borda e mostra "Toque para ver";
    as faixas dela não reagem ao toque (o toque é da carta inteira) */
@@ -1862,13 +1904,12 @@ li.ganha .mini-tipo { color: var(--lona); }
   from { box-shadow: 0 0 0 3px var(--milho), 0 14px 26px rgba(0, 0, 0, .3); }
   to   { box-shadow: 0 0 0 6px var(--milho), 0 0 30px 6px rgba(255, 201, 60, .6), 0 14px 26px rgba(0, 0, 0, .3); }
 }
-.aviso-toque { display: none; }
-.carta.ampliar.escolhendo .aviso-toque {
+.aviso-toque {
   position: absolute;
   z-index: 2;
   left: 50%;
   top: 30%;
-  display: flex;
+  display: none;
   align-items: center;
   gap: 6px;
   padding: 6px 12px 6px 8px;
@@ -1882,7 +1923,31 @@ li.ganha .mini-tipo { color: var(--lona); }
   box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
   translate: -50% -50%;
   pointer-events: none;
-  animation: aparecer .3s ease-out .5s both;
+}
+.carta.ampliar.escolhendo .aviso-toque { display: flex; animation: aparecer .3s ease-out .5s both; }
+/* Na vez do rival, depois que ele escolhe: a carta dele (virada) pisca a borda e mostra "Mostrar a carta do
+   Seu Zé"; o toque é seu. O aviso não encolhe junto com a carta (--escala-carta vem de ui.js). */
+.carta.mostrar { cursor: pointer; }
+.carta.mostrar .face-verso { animation: carta-chama 1.2s ease-in-out infinite alternate; }
+.carta.mostrar .aviso-mostrar {
+  top: 50%;
+  display: flex;
+  width: max-content;
+  max-width: 158px;
+  padding: 8px 14px 8px 10px;
+  white-space: normal;
+  line-height: 1.15;
+  text-align: left;
+  scale: max(1, calc(1 / var(--escala-carta, 1)));
+  pointer-events: auto;
+  cursor: pointer;
+  animation: aparecer .3s ease-out both;
+}
+.carta.mostrar .aviso-mostrar:focus-visible { outline: 3px solid var(--milho); outline-offset: 3px; }
+.aviso-mostrar.lembrando { animation: lembrar-aviso .45s ease-in-out; }
+@keyframes lembrar-aviso {
+  20%, 60% { rotate: -5deg; }
+  40%, 80% { rotate: 5deg; }
 }
 .aviso-toque svg { width: 22px; height: 22px; fill: #fff; stroke: var(--tinta); stroke-width: 1.4; stroke-linejoin: round; animation: dedo-toca 1.1s ease-in-out infinite; }
 @keyframes dedo-toca { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(3px) scale(.9); } }
@@ -1939,6 +2004,64 @@ li.ganha .mini-tipo { color: var(--lona); }
   text-shadow: 0 1px 3px rgba(0, 0, 0, .5);
 }
 .zoom-fechar { position: relative; background: var(--creme); border: 3px solid var(--tinta); color: var(--tinta); box-shadow: 0 4px 0 var(--tinta); }
+/* depois da rodada, a carta ampliada ganha "Conheça a planta" e "Conheça o esporte" embaixo */
+.zoom.com-ficha .zoom-carta { width: min(88vw, 420px, calc((100dvh - 210px) * 0.5995)); }
+.zoom-acoes { position: relative; }
+
+/* ---------- Ficha: Conheça a planta / Conheça o esporte ---------- */
+
+.ficha {
+  position: fixed;
+  inset: 0;
+  z-index: 110; /* acima da explicação e da carta ampliada; abaixo do tutorial */
+  display: grid;
+  place-items: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.ficha-fundo { position: absolute; inset: 0; background: rgba(8, 20, 12, .72); animation: aparecer .2s ease-out both; }
+.ficha-placa {
+  position: relative;
+  width: min(540px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px 20px;
+  background: var(--creme);
+  border: 4px solid var(--tinta);
+  border-radius: 20px;
+  box-shadow: 0 8px 0 var(--tinta), 0 24px 50px rgba(0, 0, 0, .5);
+  animation: explicacao-entra .35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.ficha-topo { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 14px; margin: 0 40px 14px 0; }
+.ficha-imagem { width: 92px; height: 92px; object-fit: contain; background: #fff; border: 3px solid var(--tinta); border-radius: 16px; }
+.ficha-esporte .ficha-imagem { object-fit: cover; object-position: center 14%; }
+.ficha-rotulo { font: 800 11px var(--fonte-texto); letter-spacing: .12em; text-transform: uppercase; color: var(--lona); }
+.ficha-titulo { margin: 2px 0 6px; font: 400 32px/1 var(--fonte-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.ficha-subtitulo { margin: 0; font: 800 12px var(--fonte-texto); letter-spacing: .08em; text-transform: uppercase; color: #6A5A3A; }
+/* PANC: a etiqueta vermelha da carta */
+.ficha-planta:not(.ficha-super) .ficha-subtitulo:not(:empty) { display: inline-block; }
+.ficha-texto { margin: 0 0 14px; font: 500 15px/1.45 var(--fonte-texto); }
+.ficha-tabela {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  border: 3px solid var(--tinta);
+  border-radius: 12px;
+  overflow: hidden;
+  font: 600 14px/1.3 var(--fonte-texto);
+}
+.ficha-tabela-titulo { margin: 0 0 6px; font: 800 12px var(--fonte-texto); letter-spacing: .08em; text-transform: uppercase; color: #6A5A3A; }
+.ficha-tabela th, .ficha-tabela td { padding: 9px 10px; text-align: left; vertical-align: middle; border-top: 2px solid #EADBBE; }
+.ficha-tabela thead th { border-top: 0; padding-block: 6px; background: var(--tinta); color: var(--creme); font: 800 10.5px var(--fonte-texto); letter-spacing: .1em; text-transform: uppercase; }
+.ficha-tabela tbody th b { display: block; font: 400 18px/1.05 var(--fonte-display); text-transform: uppercase; }
+.ficha-tabela tbody th small { display: block; margin-top: 3px; font: 500 12.5px/1.35 var(--fonte-texto); color: #5A4A2E; }
+.ficha-valor { font: 400 20px/1.1 var(--fonte-display); white-space: nowrap; }
+.ficha-esporte .ficha-valor { white-space: normal; min-width: 92px; }
+.ficha-nivel { font: 800 11.5px var(--fonte-texto); letter-spacing: .06em; text-transform: uppercase; color: #6A5A3A; white-space: nowrap; }
+.ficha-nivel .estrelas { --tam: 15px; margin-bottom: 4px; }
+.ficha-legenda { margin: 8px 0 14px; font: 600 12.5px/1.4 var(--fonte-texto); color: #6A5A3A; }
+.ficha-curiosidade { margin: 0; padding: 10px 14px; background: #FFF3DC; border: 2px dashed #C9B48A; border-radius: 12px; font: 600 14.5px/1.45 var(--fonte-texto); }
+.ficha-curiosidade b { color: var(--lona); }
 
 /* ---------- Fim: pódio ---------- */
 
@@ -2217,7 +2340,12 @@ li.ganha .mini-tipo { color: var(--lona); }
   .icone { --tam: 36px; }
   .vs { font-size: 38px; -webkit-text-stroke-width: 7px; }
   .etiqueta { font-size: 15px; }
-  .explicacao-placa { width: min(640px, 100%); grid-template-columns: 170px minmax(0, 1fr); gap: 8px 18px; }
+  /* a placa pode rolar (telas baixas); a etiqueta do resultado vem dentro dela, no alto */
+  .explicacao { --espaco-baixo: 12px; padding-top: 12px; }
+  .explicacao-placa { width: min(640px, 100%); grid-template-columns: 150px minmax(0, 1fr); grid-template-areas: "resultado resultado" "mascote corpo" "cartas cartas" "seguir seguir"; gap: 8px 18px; padding-top: 16px; overflow: auto; }
+  .explicacao-resultado { grid-area: resultado; position: static; justify-self: center; transform: skewX(-12deg); font-size: 20px; padding: 4px 18px 5px; box-shadow: 0 4px 0 var(--tinta); }
+  .explicacao-carta { --carta-exp: 118px; }
+  .botao-ficha { white-space: normal; max-width: 132px; }
   .explicacao-pergunta { font-size: 26px; }
   .explicacao-texto { font-size: 16.5px; }
 }
@@ -2361,26 +2489,39 @@ li.ganha .mini-tipo { color: var(--lona); }
   .anuncio-vez-faixa small { font-size: 12px; }
 
   /* explicação: o mascote em cima e o texto embaixo; o rosto do rival fica sob a mesa escura (falta lugar) */
-  .explicacao { --espaco-baixo: 146px; padding-top: 12px; padding-inline: 10px; }
+  /* a faixa de plantão e o balão do rádio já saíram quando a explicação aparece: a placa usa a mesa toda */
+  /* (à esquerda, o espaço dos controles: som, avançar sozinho e sair continuam à mão) */
+  .explicacao { --espaco-baixo: 10px; padding: 10px 8px 10px 58px; }
   /* a placa pode rolar; a etiqueta do resultado vem dentro dela, no alto */
-  .explicacao-placa { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 14px 14px 14px; border-width: 3px; border-radius: 18px; box-shadow: 0 6px 0 var(--tinta), 0 18px 40px rgba(0, 0, 0, .45); overflow: auto; }
-  .explicacao-resultado { position: static; justify-self: center; transform: skewX(-12deg); font-size: 18px; padding: 4px 16px 5px; border-width: 2px; box-shadow: 0 3px 0 var(--tinta); }
-  .explicacao-mascotes { min-height: 0; height: 96px; }
+  .explicacao-placa { grid-template-columns: minmax(0, 1fr); grid-template-areas: "resultado" "mascote" "corpo" "cartas" "seguir"; gap: 6px; padding: 12px 12px 14px; border-width: 3px; border-radius: 18px; box-shadow: 0 6px 0 var(--tinta), 0 18px 40px rgba(0, 0, 0, .45); overflow: auto; }
+  .explicacao-resultado { grid-area: resultado; position: static; justify-self: center; transform: skewX(-12deg); font-size: 18px; padding: 4px 16px 5px; border-width: 2px; box-shadow: 0 3px 0 var(--tinta); }
+  .explicacao-fechar { top: 8px; right: 8px; width: 34px; height: 34px; }
+  .explicacao-mascotes { min-height: 0; height: 84px; }
   .explicacao-mascote, .explicacao-mascotes.dois .explicacao-mascote { width: auto; height: 100%; max-width: none; margin-inline: -4px; }
-  .explicacao-corpo { gap: 7px; }
+  .explicacao-corpo { gap: 7px; padding-right: 0; }
   .explicacao-escolha { font-size: 10.5px; }
   .explicacao-escolha .icone-atributo { width: 15px; height: 15px; }
   .explicacao-pergunta { font-size: 21px; }
   .explicacao-texto { font-size: 14.5px; line-height: 1.4; }
-  .explicacao-cartas { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .explicacao-cartas li { grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-rows: auto; padding: 4px 10px 4px 4px; gap: 8px; box-shadow: 0 3px 0 rgba(26, 26, 26, .25); }
-  .explicacao-cartas .quem { grid-row: auto; width: 34px; height: 34px; }
-  .mini-nome b { font-size: 14px; }
-  .mini-nome small { font-size: 9px; }
-  .mini-valor b { font-size: 18px; }
-  .mini-valor .estrelas { --tam: 13px; }
+  /* as duas cartas lado a lado, cada uma com os dois botões embaixo */
+  .explicacao-cartas { gap: 10px; margin-top: 2px; }
+  .explicacao-carta { --carta-exp: min(132px, 33vw); flex: 1 1 0; max-width: 172px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "dono" "face" "botoes"; justify-items: center; gap: 5px; }
+  .explicacao-carta .botoes-ficha { justify-self: stretch; gap: 6px; }
+  .botao-ficha { justify-content: center; gap: 4px; padding: 6px 6px 6px 5px; font-size: 11px; white-space: normal; }
+  .botao-ficha svg { width: 15px; height: 15px; }
   .explicacao-notas p { font-size: 12.5px; padding: 5px 10px; }
-  .explicacao .botao-continuar { align-self: stretch; }
+  .explicacao .botao-continuar { justify-self: stretch; }
+  .ficha-placa { padding: 14px 14px 16px; border-width: 3px; }
+  .ficha-topo { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+  .ficha-imagem { width: 72px; height: 72px; }
+  .ficha-titulo { font-size: 26px; }
+  .ficha-texto { font-size: 14px; }
+  .ficha-tabela th, .ficha-tabela td { padding: 7px 8px; }
+  .ficha-tabela tbody th b { font-size: 16px; }
+  .ficha-tabela tbody th small { font-size: 11.5px; }
+  .ficha-valor { font-size: 17px; }
+  .ficha-nivel .estrelas { --tam: 13px; }
+  .ficha-curiosidade { font-size: 13.5px; }
 
   .tutorial.nas-regras { padding: 10px; }
   .tutorial-regras { padding: 16px 14px 14px; gap: 12px; max-height: calc(100dvh - 20px); }
@@ -2511,21 +2652,25 @@ li.ganha .mini-tipo { color: var(--lona); }
   .anuncio-vez-faixa { min-width: min(420px, 100%); padding: 8px 26px 9px; gap: 3px; border-width: 3px; }
   .anuncio-vez-faixa b { font-size: 26px; }
   .anuncio-vez-faixa small { font-size: 12px; }
-  .explicacao { --espaco-baixo: 40px; padding-top: 14px; }
-  .explicacao-placa { width: min(620px, 100%); grid-template-columns: 112px minmax(0, 1fr); gap: 4px 14px; padding: 10px 16px 12px 10px; border-width: 3px; border-radius: 16px; box-shadow: 0 5px 0 var(--tinta); overflow: auto; }
-  .explicacao-resultado { position: static; grid-column: 1 / -1; justify-self: center; transform: skewX(-12deg); font-size: 16px; padding: 3px 14px 4px; border-width: 2px; box-shadow: 0 3px 0 var(--tinta); }
+  .explicacao { --espaco-baixo: 10px; padding-top: 10px; }
+  .explicacao-placa { width: min(640px, 100%); grid-template-columns: 112px minmax(0, 1fr); grid-template-areas: "resultado resultado" "mascote corpo" "cartas cartas" "seguir seguir"; gap: 4px 14px; padding: 10px 16px 12px 10px; border-width: 3px; border-radius: 16px; box-shadow: 0 5px 0 var(--tinta); overflow: auto; }
+  .explicacao-resultado { grid-area: resultado; position: static; justify-self: center; transform: skewX(-12deg); font-size: 16px; padding: 3px 14px 4px; border-width: 2px; box-shadow: 0 3px 0 var(--tinta); }
+  .explicacao-fechar { top: 6px; right: 6px; width: 32px; height: 32px; }
+  /* deitado, a altura é curta: o texto à esquerda e as cartas à direita (sem o mascote) */
+  .explicacao-placa { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "resultado cartas" "corpo cartas" "seguir cartas"; }
+  .explicacao-mascotes { display: none; }
+  .explicacao-cartas { gap: 10px; padding-right: 34px; } /* (o X fica no canto) */
+  .explicacao-carta { --carta-exp: 80px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "dono" "face" "botoes"; justify-items: center; gap: 4px; }
+  .explicacao-carta-dono { font-size: 9px; }
+  .explicacao-carta .botoes-ficha { gap: 4px; }
+  .botao-ficha { justify-content: center; gap: 4px; padding: 4px 6px; font-size: 10.5px; max-width: 112px; box-shadow: 0 2px 0 var(--tinta); }
+  .botao-ficha svg { width: 14px; height: 14px; }
   .explicacao-mascotes { min-height: 0; }
   .explicacao-corpo { gap: 6px; }
   .explicacao-escolha { font-size: 9.5px; }
   .explicacao-escolha .icone-atributo { width: 13px; height: 13px; }
   .explicacao-pergunta { font-size: 18px; }
   .explicacao-texto { font-size: 13px; line-height: 1.35; }
-  .explicacao-cartas li { grid-template-columns: 28px minmax(0, 1fr); gap: 1px 7px; padding: 3px 8px 4px 4px; border-width: 2px; }
-  .explicacao-cartas .quem { width: 28px; height: 28px; }
-  .mini-nome b { font-size: 12.5px; }
-  .mini-nome small { font-size: 8px; }
-  .mini-valor b { font-size: 15px; }
-  .mini-valor .estrelas { --tam: 11px; }
   .explicacao-notas p { font-size: 11.5px; padding: 3px 8px; }
   .tutorial.nas-regras { padding: 8px; }
   .tutorial-regras { padding: 12px 14px; gap: 8px; max-height: calc(100dvh - 16px); }

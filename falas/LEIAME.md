@@ -58,7 +58,7 @@ O narrador fala primeiro, logo depois da revelação; o Tião comenta e o rival 
 
 Tem os mesmos 14 eventos do narrador, com 10 falas cada (140 no total), sem separar por atributo. As falas reagem ao evento, não a uma fala específica do narrador, então qualquer combinação funciona.
 
-**Ordem em toda rodada:** o rival reage com o rosto e a faixa de plantão aparece; narrador → respiro → Tião. Enquanto isso, a mesa mostra a comparação e depois a explicação da rodada, cujo botão "Próxima rodada" só libera quando os dois terminam. Também falam os dois na abertura e no aviso de última rodada. Na rodada que encerra a partida, em vez do lance, os dois já falam do fim (`fim_vitoria`, `fim_derrota` ou `fim_empate`); na tela final ninguém fala, fica só a faixa. A faixa de plantão fica na tela até a pessoa seguir para a próxima rodada. Se ficar demorado, a regra está em `transmitir()`, em `js/ui.js`.
+**Ordem em toda rodada:** o rival reage com o rosto; a comparação e a faixa de plantão ficam 2 segundos sozinhas; narrador → respiro → Tião; e só depois a explicação da rodada aparece (a faixa e o balão saem). Um toque na mesa pula a comparação e corta as falas. Sem gravação, cada balão fica o tempo de ler o texto (`porLetra`, em `TEMPO`). Também falam os dois na abertura e no aviso de última rodada. Na rodada que encerra a partida, em vez do lance, os dois já falam do fim (`fim_vitoria`, `fim_derrota` ou `fim_empate`); na tela final ninguém fala, fica só a faixa. Se ficar demorado, a ordem está no fim de `resolverRodada()` e as falas em `narrar()`, em `js/ui.js`.
 
 ## Faixa de plantão: `bastidores.json`
 
