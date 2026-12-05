@@ -1010,11 +1010,11 @@ h1 { margin: 0; font-weight: 400; }
 
 /* ---------- Explicação da rodada: "Por que ganhou?" (a tela extra depois da comparação) ---------- */
 
-/* Em camadas: a mesa escurece (37); por cima dela ficam o rosto do rival (38), a faixa de plantão (38) e o
-   rádio (39); a placa (40) fica acima de tudo. Embaixo sobra lugar para a faixa e o rádio seguirem à vista.
+/* Em camadas: a mesa escurece (37); por cima dela ficam o rosto do rival (38) e o rádio (39); a placa (40)
+   fica acima de tudo. Embaixo sobra lugar para o rádio seguir à vista.
    (.explicacao não tem z-index, para o fundo e a placa entrarem em camadas diferentes da mesa.) */
 .explicacao {
-  --espaco-baixo: 92px; /* a faixa de plantão e o rádio */
+  --espaco-baixo: 92px; /* o rádio */
   position: absolute;
   inset: 0;
   display: grid;
@@ -1448,7 +1448,7 @@ h1 { margin: 0; font-weight: 400; }
   to   { opacity: 1; transform: none; }
 }
 
-/* "Super PANC" em qualquer texto (explicações, rádio, faixa de plantão, regras, súmula): a etiqueta dourada da
+/* "Super PANC" em qualquer texto (explicações, rádio, regras, súmula): a etiqueta dourada da
    carta, com o reflexo colorido passando, uma aura que pulsa e duas estrelinhas piscando. */
 .super-panc {
   position: relative;
@@ -1494,62 +1494,8 @@ h1 { margin: 0; font-weight: 400; }
 /* nas faixas já escritas em maiúsculas e espaçadas, a etiqueta acompanha */
 .comparacao-titulo .super-panc { font-weight: inherit; letter-spacing: inherit; }
 
-/* Faixa de plantão da TV (texto dos bastidores sobre o fim da partida), na tela final */
-.faixa-tv {
-  position: absolute;
-  z-index: 38;
-  left: 0;
-  right: 0;
-  bottom: 14px;
-  width: max-content;
-  max-width: calc(100% - 32px);
-  margin-inline: auto;
-  display: flex;
-  align-items: stretch;
-  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .3));
-  pointer-events: none;
-}
-.faixa-tv > * { transform: skewX(-12deg); border: 3px solid var(--tinta); display: grid; place-items: center; }
-.faixa-tv > * > * { transform: skewX(12deg); }
-.faixa-tv-tag {
-  flex-shrink: 0;
-  background: var(--lona);
-  color: #fff;
-  padding: 0 14px;
-  font: 800 12px var(--fonte-texto);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.faixa-tv-tag > span::before { /* luz de "no ar" piscando */
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: #fff;
-  vertical-align: 1px;
-  animation: no-ar 1.2s steps(2, jump-none) infinite;
-}
+/* luz de "no ar" piscando (no rádio e no bloco do narrador e do Tião) */
 @keyframes no-ar { 50% { opacity: .25; } }
-.faixa-tv-texto {
-  background: var(--milho);
-  border-left: 0;
-  padding: 8px 24px 8px 16px;
-  color: var(--tinta);
-  font: 400 26px/1.1 var(--fonte-display);
-  text-transform: uppercase;
-  letter-spacing: .01em;
-}
-.faixa-tv.entrando { animation: faixa-entra .35s cubic-bezier(.2, .9, .3, 1.2) both; }
-@keyframes faixa-entra {
-  from { opacity: 0; transform: translateX(-60px); }
-  to   { opacity: 1; transform: none; }
-}
-/* (seletor mais forte: no celular, a faixa da mesa muda de lugar) */
-.fim-lado .faixa-fim { position: relative; inset: auto; width: max-content; max-width: 100%; margin: 0; align-self: center; }
-.faixa-fim .faixa-tv-texto { font-size: 22px; }
 
 /* Radinho da transmissão, no canto de baixo da mesa: balança e solta ondas quando o narrador ou o Tião falam.
    Os dois ficam escondidos atrás do rádio e sobem quando falam: Agrião Bueno à esquerda, Tião à direita. */
@@ -1560,7 +1506,7 @@ h1 { margin: 0; font-weight: 400; }
 }
 .radio {
   position: absolute;
-  z-index: 39; /* acima da faixa de plantão e das cartas */
+  z-index: 39; /* acima das cartas */
   left: 18px;
   bottom: 12px;
   width: var(--radio-grupo);
@@ -1683,8 +1629,120 @@ h1 { margin: 0; font-weight: 400; }
 @keyframes narrador-gesto { from { transform: rotate(-16deg); } to { transform: rotate(10deg); } }
 @keyframes tiao-pastel { 0%, 40% { transform: rotate(0); } 100% { transform: rotate(24deg); } } /* leva o pastel à boca */
 
-/* Bloco do narrador e do Tião no celular em pé (no computador, eles saem de trás do rádio): veja @media (max-width: 700px) */
-.cabine { display: none; }
+/* Bloco do narrador e do Tião no celular (no computador, eles saem de trás do rádio; o bloco só aparece nas
+   @media do celular em pé e deitado). Os dois grandes, como num anime: o bloco sobe e cobre a parte de baixo
+   da tela (os botões e o rádio) enquanto eles falam. Os dois ficam no palco; quem fala vem para a frente, aceso, com as linhas de
+   ação atrás, e o outro fica no escuro. Embaixo, a caixa da fala com o nome de quem fala. */
+.cabine {
+  --cabine-h: clamp(210px, 32dvh, 290px);
+  --foco-x: 27%; /* onde fica quem fala (o brilho do fundo) */
+  --linhas-x: calc(var(--foco-x) * .6 + 20%); /* para onde as linhas de ação convergem */
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 70; /* acima da lona (50) e dos controles (60) */
+  height: calc(var(--cabine-h) + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  background: radial-gradient(ellipse 70% 90% at var(--foco-x) 40%, #35507F 0%, #1A2A4A 55%, #0C1426 100%);
+  border-top: 4px solid var(--tinta);
+  box-shadow: 0 -6px 0 var(--lona), 0 -10px 30px rgba(0, 0, 0, .45);
+  visibility: hidden;
+  transform: translateY(calc(100% + 12px));
+  transition: transform .3s ease-in, visibility 0s .3s;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cabine.no-ar { visibility: visible; transform: none; transition: transform .38s cubic-bezier(.2, .9, .3, 1.12); }
+.cabine.fala-comentarista { --foco-x: 73%; }
+/* linhas de ação (como nos animes) convergindo para quem fala */
+.cabine::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: repeating-conic-gradient(from 0deg at var(--linhas-x) 42%, rgba(255, 255, 255, .17) 0deg 1.4deg, transparent 1.4deg 7deg);
+  -webkit-mask: radial-gradient(circle at var(--linhas-x) 42%, transparent 14%, #000 55%);
+  mask: radial-gradient(circle at var(--linhas-x) 42%, transparent 14%, #000 55%);
+  pointer-events: none;
+}
+.cabine.falando::before { animation: linhas-anime .24s steps(2, jump-none) infinite; }
+@keyframes linhas-anime { 50% { transform: rotate(2deg) scale(1.03); } }
+.cabine-ao-vivo {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 4;
+  translate: -50% 0;
+  transform: skewX(-12deg);
+  padding: 3px 10px;
+  background: var(--lona);
+  border: 2px solid var(--tinta);
+  color: #fff;
+  font: 800 10px/1.2 var(--fonte-texto);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.cabine-ao-vivo::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #fff; vertical-align: 0; animation: no-ar 1.2s steps(2, jump-none) infinite; }
+.cabine-pessoa {
+  position: absolute;
+  bottom: 46px;
+  width: min(54vw, calc(var(--cabine-h) * .92));
+  z-index: 1;
+  filter: brightness(.35) saturate(.5);
+  transform: translateY(10%) scale(.86);
+  transition: filter .25s, transform .3s cubic-bezier(.2, .9, .3, 1.3);
+}
+.cabine-narrador { left: -4%; transform-origin: 30% 100%; }
+.cabine-comentarista { right: -4%; transform-origin: 70% 100%; }
+.fala-narrador .cabine-narrador, .fala-comentarista .cabine-comentarista { z-index: 2; filter: none; transform: none; }
+.cabine-pessoa.entrando svg { animation: pessoa-entra .35s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes pessoa-entra { from { transform: scale(1.18) rotate(-3deg); } to { transform: none; } }
+.cabine-pessoa svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35)); }
+.cabine-pessoa svg g { transform-box: view-box; }
+.cabine-narrador .p-braco { transform-origin: 90px 108px; }
+.cabine-comentarista .p-braco { transform-origin: 24px 124px; }
+.cabine.falando.fala-narrador .cabine-narrador .p-cabeca,
+.cabine.falando.fala-comentarista .cabine-comentarista .p-cabeca { animation: locutor-cabeca .6s ease-in-out infinite alternate; }
+.cabine.falando.fala-narrador .cabine-narrador .p-boca,
+.cabine.falando.fala-comentarista .cabine-comentarista .p-boca { animation: locutor-boca .17s ease-in-out infinite alternate; }
+.cabine.falando.fala-narrador .cabine-narrador .p-braco { animation: narrador-gesto .45s ease-in-out infinite alternate; }
+.cabine.falando.fala-comentarista .cabine-comentarista .p-braco { animation: tiao-pastel .8s ease-in-out infinite alternate; }
+.cabine-fala {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  min-height: 84px;
+  margin: 0;
+  padding: 18px 14px 12px;
+  display: flex;
+  align-items: center;
+  background: var(--creme);
+  color: var(--tinta);
+  border: 3px solid var(--tinta);
+  border-radius: 14px;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, .45);
+  font: 700 16px/1.3 var(--fonte-texto);
+}
+.cabine-fala.surgindo > span { animation: fala-surge .3s ease-out; }
+@keyframes fala-surge { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.cabine-quem {
+  position: absolute;
+  top: -15px;
+  left: 14px;
+  transform: skewX(-12deg);
+  padding: 2px 12px 3px;
+  background: var(--lona);
+  color: #fff;
+  border: 2.5px solid var(--tinta);
+  font: 400 16px/1.2 var(--fonte-display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.fala-comentarista .cabine-quem { left: auto; right: 14px; background: var(--milho); color: var(--tinta); }
 
 /* Balões: cada um abre para o lado de quem fala, com o bico apontando para ele.
    Agrião Bueno: placa de TV (retângulo azul-escuro, texto branco). Tião: papel de feira, torto e escrito à mão. */
@@ -2411,7 +2469,6 @@ h1 { margin: 0; font-weight: 400; }
   .lousa { padding: 12px 20px 14px; }
   .lousa h2 { font-size: 24px; }
   .lousa ul { font-size: 16px; line-height: 1.6; }
-  .faixa-fim .faixa-tv-texto { font-size: 18px; padding: 6px 18px 6px 12px; }
   .tela-jogo { --lona-h: 54px; --gomo: 18px; --listra: 48px; --borda-mesa: 12px; }
   .tabuleiro { --cesta-w: 130px; --cesta-h: 72px; --retrato: 104px; gap: 8px 16px; padding-inline: 12px; }
   .tabuleiro { --radio-w: 78px; --locutor-w: 78px; --radio-grupo: 172px; }
@@ -2438,120 +2495,11 @@ h1 { margin: 0; font-weight: 400; }
   .explicacao-texto { font-size: 16.5px; }
 }
 
-@media (max-width: 700px) {
+/* Celular em pé (ou janela estreita). O celular deitado (até 520px de altura) fica de fora, mesmo estreito
+   (667×375, 640×360): ele tem o próprio bloco, mais abaixo, como no computador. */
+@media (max-width: 700px) and (orientation: portrait), (max-width: 700px) and (min-height: 521px) {
   .tela-feira { --lona-h: 44px; --gomo: 14px; --listra: 36px; padding: calc(var(--lona-h) + var(--gomo) + 14px) 16px 24px; }
-  /* Narrador e Tião grandes, como num anime: o bloco sobe e cobre a parte de baixo da tela (os botões e o
-     rádio) enquanto eles falam. Os dois ficam no palco; quem fala vem para a frente, aceso, com as linhas de
-     ação atrás, e o outro fica no escuro. Embaixo, a caixa da fala com o nome de quem fala. */
-  .cabine {
-    --cabine-h: clamp(210px, 32dvh, 290px);
-    --foco-x: 27%;
-    display: block;
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 70; /* acima da lona (50) e dos controles (60) */
-    height: calc(var(--cabine-h) + env(safe-area-inset-bottom, 0px));
-    overflow: hidden;
-    background: radial-gradient(ellipse 70% 90% at var(--foco-x) 40%, #35507F 0%, #1A2A4A 55%, #0C1426 100%);
-    border-top: 4px solid var(--tinta);
-    box-shadow: 0 -6px 0 var(--lona), 0 -10px 30px rgba(0, 0, 0, .45);
-    visibility: hidden;
-    transform: translateY(calc(100% + 12px));
-    transition: transform .3s ease-in, visibility 0s .3s;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .cabine.no-ar { visibility: visible; transform: none; transition: transform .38s cubic-bezier(.2, .9, .3, 1.12); }
-  .cabine.fala-comentarista { --foco-x: 73%; }
-  /* linhas de ação (como nos animes) convergindo para quem fala */
-  .cabine::before {
-    content: '';
-    position: absolute;
-    inset: -20%;
-    background: repeating-conic-gradient(from 0deg at calc(var(--foco-x) * .6 + 20%) 42%, rgba(255, 255, 255, .17) 0deg 1.4deg, transparent 1.4deg 7deg);
-    -webkit-mask: radial-gradient(circle at calc(var(--foco-x) * .6 + 20%) 42%, transparent 14%, #000 55%);
-    mask: radial-gradient(circle at calc(var(--foco-x) * .6 + 20%) 42%, transparent 14%, #000 55%);
-    pointer-events: none;
-  }
-  .cabine.falando::before { animation: linhas-anime .24s steps(2, jump-none) infinite; }
-  @keyframes linhas-anime { 50% { transform: rotate(2deg) scale(1.03); } }
-  .cabine-ao-vivo {
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    z-index: 4;
-    translate: -50% 0;
-    transform: skewX(-12deg);
-    padding: 3px 10px;
-    background: var(--lona);
-    border: 2px solid var(--tinta);
-    color: #fff;
-    font: 800 10px/1.2 var(--fonte-texto);
-    letter-spacing: .14em;
-    text-transform: uppercase;
-  }
-  .cabine-ao-vivo::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #fff; vertical-align: 0; animation: no-ar 1.2s steps(2, jump-none) infinite; }
-  .cabine-pessoa {
-    position: absolute;
-    bottom: 46px;
-    width: min(54vw, calc(var(--cabine-h) * .92));
-    z-index: 1;
-    filter: brightness(.35) saturate(.5);
-    transform: translateY(10%) scale(.86);
-    transition: filter .25s, transform .3s cubic-bezier(.2, .9, .3, 1.3);
-  }
-  .cabine-narrador { left: -4%; transform-origin: 30% 100%; }
-  .cabine-comentarista { right: -4%; transform-origin: 70% 100%; }
-  .fala-narrador .cabine-narrador, .fala-comentarista .cabine-comentarista { z-index: 2; filter: none; transform: none; }
-  .cabine-pessoa.entrando svg { animation: pessoa-entra .35s cubic-bezier(.2, .9, .3, 1.4); }
-  @keyframes pessoa-entra { from { transform: scale(1.18) rotate(-3deg); } to { transform: none; } }
-  .cabine-pessoa svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35)); }
-  .cabine-pessoa svg g { transform-box: view-box; }
-  .cabine-narrador .p-braco { transform-origin: 90px 108px; }
-  .cabine-comentarista .p-braco { transform-origin: 24px 124px; }
-  .cabine.falando.fala-narrador .cabine-narrador .p-cabeca,
-  .cabine.falando.fala-comentarista .cabine-comentarista .p-cabeca { animation: locutor-cabeca .6s ease-in-out infinite alternate; }
-  .cabine.falando.fala-narrador .cabine-narrador .p-boca,
-  .cabine.falando.fala-comentarista .cabine-comentarista .p-boca { animation: locutor-boca .17s ease-in-out infinite alternate; }
-  .cabine.falando.fala-narrador .cabine-narrador .p-braco { animation: narrador-gesto .45s ease-in-out infinite alternate; }
-  .cabine.falando.fala-comentarista .cabine-comentarista .p-braco { animation: tiao-pastel .8s ease-in-out infinite alternate; }
-  .cabine-fala {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    z-index: 3;
-    min-height: 84px;
-    margin: 0;
-    padding: 18px 14px 12px;
-    display: flex;
-    align-items: center;
-    background: var(--creme);
-    color: var(--tinta);
-    border: 3px solid var(--tinta);
-    border-radius: 14px;
-    box-shadow: 0 5px 0 rgba(0, 0, 0, .45);
-    font: 700 16px/1.3 var(--fonte-texto);
-  }
-  .cabine-fala.surgindo > span { animation: fala-surge .3s ease-out; }
-  @keyframes fala-surge { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .cabine-quem {
-    position: absolute;
-    top: -15px;
-    left: 14px;
-    transform: skewX(-12deg);
-    padding: 2px 12px 3px;
-    background: var(--lona);
-    color: #fff;
-    border: 2.5px solid var(--tinta);
-    font: 400 16px/1.2 var(--fonte-display);
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .fala-comentarista .cabine-quem { left: auto; right: 14px; background: var(--milho); color: var(--tinta); }
+  .cabine { display: block; } /* (o bloco do narrador e do Tião; veja .cabine) */
 
   /* rádio sozinho no canto de baixo à direita (o narrador e o Tião aparecem grandes no bloco #cabine) */
   .tabuleiro { --radio-w: 56px; --locutor-w: 58px; --radio-grupo: 56px; }
@@ -2565,9 +2513,6 @@ h1 { margin: 0; font-weight: 400; }
   .album-sub { grid-column: 1 / -1; grid-row: 2; font-size: 14px; }
   .album-lista { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .figurinha img { width: 54px; }
-  .faixa-tv-texto { font-size: 16px; padding: 6px 14px 6px 10px; }
-  .faixa-tv-tag { font-size: 10px; padding: 0 9px; letter-spacing: .1em; }
-  .faixa-fim .faixa-tv-texto { font-size: 16px; }
   .tela-inicio { padding-bottom: 24px; }
   .inicio { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .vitrine { padding-bottom: 0; gap: 2px; }
@@ -2681,7 +2626,7 @@ h1 { margin: 0; font-weight: 400; }
   .anuncio-vez-faixa small { font-size: 12px; }
 
   /* explicação: o mascote em cima e o texto embaixo; o rosto do rival fica sob a mesa escura (falta lugar) */
-  /* a faixa de plantão e o balão do rádio já saíram quando a explicação aparece: a placa usa a mesa toda */
+  /* o bloco do narrador e do Tião já saiu quando a explicação aparece: a placa usa a mesa toda */
   /* (à esquerda, o espaço dos controles: som, avançar sozinho e sair continuam à mão) */
   .explicacao { --espaco-baixo: 10px; padding: 10px 8px 10px 58px; }
   /* a placa pode rolar; a etiqueta do resultado vem dentro dela, no alto */
@@ -2739,18 +2684,27 @@ h1 { margin: 0; font-weight: 400; }
 /* Celular deitado: como no computador (lado a lado), mas bem compacto */
 @media (orientation: landscape) and (max-height: 520px) {
   .tela-feira { --lona-h: 34px; --gomo: 12px; --listra: 30px; padding: calc(var(--lona-h) + var(--gomo) + 10px) 20px 16px; }
-  .tabuleiro { --radio-w: 54px; --locutor-w: 54px; --radio-grupo: 122px; }
-  .radio { left: 10px; bottom: 6px; }
-  .radio-fala { padding: 11px 10px 7px !important; font-size: 12px !important; }
-  .radio-fala.do-narrador { width: 190px; }
-  .radio-fala.do-comentarista { width: 170px; font-size: 13px !important; right: auto; left: 22px; } /* não sai pela borda */
-  .radio-fala.do-comentarista::after { right: 78px; }
-  .radio-fala b { font-size: 11px !important; top: -11px; }
+  /* rádio sozinho no canto de baixo à direita, como no celular em pé: o narrador e o Tião aparecem no bloco #cabine */
+  .tabuleiro { --radio-w: 54px; --locutor-w: 54px; --radio-grupo: 54px; }
+  .radio { left: auto; right: 8px; bottom: 6px; }
+  .radio .locutor, .radio .radio-fala { display: none; }
+  /* Narrador e Tião como no celular em pé, mas o bloco é mais baixo (a tela é curta): os dois ficam nas pontas,
+     grandes, e a fala fica no meio, entre eles */
+  .cabine { display: block; --cabine-h: clamp(140px, 42dvh, 190px); --foco-x: 9%; --linhas-x: var(--foco-x); }
+  .cabine.fala-comentarista { --foco-x: 91%; }
+  .cabine-pessoa { bottom: -4px; width: calc(var(--cabine-h) * .9); }
+  .cabine-narrador { left: calc(1% + env(safe-area-inset-left, 0px)); }
+  .cabine-comentarista { right: calc(1% + env(safe-area-inset-right, 0px)); }
+  .cabine-fala {
+    left: calc(var(--cabine-h) * .9 + 2% + env(safe-area-inset-left, 0px));
+    right: calc(var(--cabine-h) * .9 + 2% + env(safe-area-inset-right, 0px));
+    top: 44px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+    padding: 14px 18px 10px;
+  }
   .radio-ondas i { width: 18px; height: 18px; border-width: 3px; right: -8px; }
   .radio-notas i { font-size: 16px; }
-  .faixa-tv-texto { font-size: 16px; padding: 4px 14px 4px 10px; }
-  .faixa-tv-tag { font-size: 10px; padding: 0 9px; }
-  .faixa-fim .faixa-tv-texto { font-size: 14px; }
   .toast { padding: 5px 10px 5px 6px; font-size: 12px; }
   .toast img { width: 34px; }
   .toast b { font-size: 15px; }
@@ -3005,7 +2959,7 @@ h1 { margin: 0; font-weight: 400; }
 .volume-mudo svg { width: 60%; height: 60%; fill: none; stroke: var(--tinta); stroke-width: 3; stroke-linecap: round; }
 .volume-mudo[aria-checked="true"] { background: var(--lona); }
 .volume-mudo[aria-checked="true"] svg { stroke: #fff; }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (orientation: portrait), (max-width: 700px) and (min-height: 521px) {
   .volume-nivel { width: 30px; }
 }
 
@@ -3072,7 +3026,7 @@ h1 { margin: 0; font-weight: 400; }
 .tela-vitrine > .mascote-feira-3 { right: 14vw; width: clamp(100px, min(14vw, 25vh), 280px); z-index: 2; transform: scaleX(-1); }
 .tela-vitrine > .mascote-feira-4 { right: 1vw; transform: scaleX(-1); }
 
-@media (max-width: 700px) {
+@media (max-width: 700px) and (orientation: portrait), (max-width: 700px) and (min-height: 521px) {
   .vitrine-grande { gap: 1.2vh; padding-bottom: calc(clamp(70px, 11vh, 130px) + 16vh); } /* balcão + mascotes */
   .letreiro-vitrine { font-size: 15vw; -webkit-text-stroke-width: 2.2vw; }
   .slogan-vitrine { font-size: 5.6vw; }
@@ -3107,7 +3061,7 @@ h1 { margin: 0; font-weight: 400; }
 }
 .mascote-cadastro-esq { margin-right: -5vw; }
 .mascote-cadastro-dir { margin-left: -5vw; transform: scaleX(-1); }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (orientation: portrait), (max-width: 700px) and (min-height: 521px) {
   .mascote-cadastro { width: 84px; margin-bottom: -8px; }
   .mascote-cadastro-esq { margin-right: -14px; }
   .mascote-cadastro-dir { margin-left: -14px; }

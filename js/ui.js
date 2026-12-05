@@ -123,12 +123,11 @@ let revelarRival = null;    // na vez do rival, depois que ele escolhe: vira a c
 let timerRevelar = null;    // avançar sozinho: vira a carta do rival sem esperar o toque
 let fichaAberta = null;     // { origem, retomarAuto } enquanto "Conheça a planta/o esporte" está na tela
 let tutorialVisto = false;  // o tutorial aparece uma vez por pessoa (volta quando a próxima começa, na vitrine)
-let plantaoFinal = ''; // texto da faixa de plantão da tela final, escolhido na última rodada
 let transmissao = 0; // muda a cada transmissão (narrador + Tião) iniciada ou interrompida
 let cicloAuto = 0; // muda a cada avanço automático iniciado ou parado
 let autoAguardando = false; // avanço automático em andamento (esperando a transmissão ou contando)
 let seguidas = { lado: null, n: 0 }; // rodadas seguidas vencidas pelo mesmo lado (para o narrador)
-const falasUsadas = new Set(); // ids das falas e textos já usados (narrador, Tião, plantão do fim), para não se repetirem
+const falasUsadas = new Set(); // ids das falas já usadas (narrador e Tião), para não se repetirem
 const armazenamento = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 let emailJogador = ''; // e-mail do cadastro (só nesta visita); sem e-mail, não há álbum
 let album = new Set(); // ids das cartas com a figurinha colada no álbum desse e-mail
@@ -454,30 +453,12 @@ function reagir(expressao) {
   reanimar(el.retrato.parentElement, 'reagindo');
 }
 
-// Valores das variáveis dos textos de plantão ({rival}, {atributo}...; ver falas/bastidores.json). Na partida
-// não há mais faixa de plantão; o texto do fim aparece na tela final.
-function valoresDoPlantao(r) {
-  const valores = { rival: rival().nome };
-  if (!r) return valores;
-  const atributo = ATRIBUTOS.find(a => a.chave === r.atributo);
-  return {
-    ...valores,
-    atributo: rotuloCurto(atributo).toLowerCase(),
-    seguidas: seguidas.n,
-    vencedor: r.vencedor === JOGADOR ? 'você' : rival().nome,
-    cesta: r.cartasGanhas.length - 2,
-    // placar final, para as faixas do fim da partida
-    meu: estado.maos[JOGADOR].length,
-    dele: estado.maos[COMPUTADOR].length,
-  };
-}
-
 // Na última rodada, a transmissão já é sobre o fim da partida (quem foi campeão), não sobre a rodada.
 const eventoDoFim = r => ({ [JOGADOR]: 'fim_vitoria', [COMPUTADOR]: 'fim_derrota', [EMPATE]: 'fim_empate' }[r.campeao]);
 
 // Uma fala no rádio: quem fala sobe de trás do rádio, o balão dele mostra o nome e o texto, e os dois se mexem
-// enquanto a voz toca (sem gravação, pelo tempo de ler). No celular em pé, a mesma fala aparece no bloco de
-// baixo (#cabine), com os dois grandes e quem fala na frente; o CSS mostra um ou o outro.
+// enquanto a voz toca (sem gravação, pelo tempo de ler). No celular (em pé ou deitado), a mesma fala aparece
+// no bloco de baixo (#cabine), com os dois grandes e quem fala na frente; o CSS mostra um ou o outro.
 // Fica até a próxima fala ou o fim da transmissão.
 async function falarNoRadio(quem, evento, atributo) {
   const minha = transmissao;
@@ -616,7 +597,6 @@ async function iniciarPartida() {
   estado = novaPartida(CARTAS, config.modo);
   estatisticas = { vencidas: 0, perdidas: 0, empatadas: 0, superTrunfo: 0, pancada: null, vitoriasPorCarta: new Map() };
   seguidas = { lado: null, n: 0 };
-  plantaoFinal = '';
   limparMesa();
   mesa.naPilha[JOGADOR] = estado.maos[JOGADOR].length;
   mesa.naPilha[COMPUTADOR] = estado.maos[COMPUTADOR].length;
@@ -822,7 +802,7 @@ function brilhoSuperPanc(texto = 'Super PANC') {
   return span;
 }
 
-// Escreve um texto qualquer (faixa de plantão do fim, rádio, tutorial) com o brilho em cada "Super PANC".
+// Escreve um texto qualquer (rádio, tutorial) com o brilho em cada "Super PANC".
 const escreverTexto = (elemento, texto) => escreverPartes(elemento, marcarSuperPanc(texto));
 
 function mostrarExplicacao(r) {
@@ -1201,7 +1181,6 @@ async function resolverRodada(chave) {
 
   // a comparação, sozinha um pouco
   const evento = r.fim ? eventoDoFim(r) : eventoDaRodada(r, seguidas.n);
-  if (r.fim) plantaoFinal = textoDoBastidor(evento, valoresDoPlantao(r), falasUsadas); // (para a tela final)
   await etapaPulavel(pausa(TEMPO.verResultado));
   if (g !== geracao) return;
   // o narrador fala e o Tião comenta (com o rádio desligado, a explicação vem direto)
@@ -1537,9 +1516,7 @@ function mostrarFim() {
 
   montarPodio(r.campeao);
   colarNoAlbum();
-  // narrador e Tião já falaram do fim na última rodada; aqui fica a mesma faixa, e o rival só reage com a cara
-  escreverTexto($('fim-narrador-texto'), plantaoFinal
-    || textoDoBastidor(eventoDoFim(r), { rival: rival().nome, meu, dele }, falasUsadas));
+  // narrador e Tião já falaram do fim na última rodada; aqui ninguém fala, e o rival só reage com a cara
   Sons.tocar({ [JOGADOR]: 'fimVitoria', [COMPUTADOR]: 'fimDerrota', [EMPATE]: 'fimEmpate' }[r.campeao]);
   mostrarTela('fim');
   $('botao-de-novo').focus({ preventScroll: true }); // a tela começa do alto, com o resultado

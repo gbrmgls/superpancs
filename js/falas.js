@@ -76,6 +76,7 @@ function falaDoEvento(dados, evento, atributo, usadas, aleatorio) {
 
 // Texto da faixa de plantão (bastidores) para um evento, com as variáveis trocadas pelos valores
 // da rodada: { rival, atributo, seguidas, vencedor, cesta, meu, dele }. Só texto, sem voz.
+// (A faixa saiu do jogo; a função e os textos ficam para quando ela voltar.)
 function textoDoBastidor(evento, valores, usadas, aleatorio) {
   const fala = sortearFala(BASTIDORES.eventos[evento], usadas, aleatorio);
   return fala.texto.replace(/\{(\w+)\}/g, (marca, nome) => (nome in valores ? valores[nome] : marca));

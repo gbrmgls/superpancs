@@ -5,7 +5,7 @@ Uma pessoa grava todas as falas. Cada gravação é um arquivo em `audio/`, com 
 - `falas.json`: falas dos rivais (fonte única dos textos).
 - `narrador.json`: falas do narrador (fonte única dos textos).
 - `comentarista.json`: falas do Tião da Xepa, o comentarista (fonte única dos textos).
-- `bastidores.json`: textos da faixa de plantão da TV (só texto, sem voz; hoje, só na tela final).
+- `bastidores.json`: textos da faixa de plantão da TV (só texto, sem voz; hoje, sem uso: a faixa saiu do jogo).
 - `mvp.json`: quais falas o MVP usa (veja "MVP" abaixo).
 - `roteiro-gravacao.md`: tudo formatado para quem vai gravar, com o nome de arquivo de cada fala.
 - `roteiro-gravacao.pdf`: o mesmo roteiro para imprimir (`python3 ferramentas/gerar-pdf-roteiro.py`).
@@ -58,11 +58,11 @@ O narrador fala primeiro, logo depois da revelação; o Tião comenta e o rival 
 
 Tem os mesmos 14 eventos do narrador, com 10 falas cada (140 no total), sem separar por atributo. As falas reagem ao evento, não a uma fala específica do narrador, então qualquer combinação funciona.
 
-**Ordem em toda rodada:** o rival reage com o rosto; a comparação com o "Você ganhou!" fica 2 segundos sozinha; narrador → respiro → Tião; e só depois a explicação da rodada aparece (o balão sai). Um toque na mesa pula a comparação e corta as falas. No computador, as falas aparecem no balão do radinho; no celular em pé, num bloco grande embaixo da tela, com os dois personagens. Sem gravação, cada balão fica o tempo de ler o texto (`porLetra`, em `TEMPO`). Também falam os dois na abertura e no aviso de última rodada. Na rodada que encerra a partida, em vez do lance, os dois já falam do fim (`fim_vitoria`, `fim_derrota` ou `fim_empate`); na tela final ninguém fala, fica só a faixa de plantão. Se ficar demorado, a ordem está no fim de `resolverRodada()` e as falas em `narrar()`, em `js/ui.js`.
+**Ordem em toda rodada:** o rival reage com o rosto; a comparação com o "Você ganhou!" fica 2 segundos sozinha; narrador → respiro → Tião; e só depois a explicação da rodada aparece (o balão sai). Um toque na mesa pula a comparação e corta as falas. No computador, as falas aparecem no balão do radinho; no celular (em pé ou deitado), num bloco grande embaixo da tela, com os dois personagens. Sem gravação, cada balão fica o tempo de ler o texto (`porLetra`, em `TEMPO`). Também falam os dois na abertura e no aviso de última rodada. Na rodada que encerra a partida, em vez do lance, os dois já falam do fim (`fim_vitoria`, `fim_derrota` ou `fim_empate`); na tela final ninguém fala. Se ficar demorado, a ordem está no fim de `resolverRodada()` e as falas em `narrar()`, em `js/ui.js`.
 
 ## Faixa de plantão: `bastidores.json`
 
-A faixa "Plantão" saiu da partida (deixava a mesa poluída): hoje ela só aparece na **tela final**, com um texto dos eventos do fim (`fim_vitoria`, `fim_derrota`, `fim_empate`). Os textos dos outros eventos continuam no arquivo, sem uso por enquanto. Ela **não** mostra o que o narrador e o Tião falam: as falas deles aparecem no **radinho** (no celular em pé, no bloco de baixo). Com o rádio desligado, os dois ficam calados e a explicação aparece direto depois da comparação. Os textos são da equipe de bastidores, com tom de boletim oficial de TV, um pouco burocrático: explicam o que aconteceu e o que vem agora, sem repetir as falas.
+A faixa "Plantão" saiu do jogo (deixava a tela poluída): não aparece mais na partida nem na tela final. Os textos continuam no arquivo, sem uso por enquanto, para voltarem se um dia quiserem (a função `textoDoBastidor`, em `js/falas.js`, e os testes continuam). As falas do narrador e do Tião aparecem no **radinho** (no celular, no bloco de baixo). Com o rádio desligado, os dois ficam calados e a explicação aparece direto depois da comparação. Os textos são da equipe de bastidores, com tom de boletim oficial de TV, um pouco burocrático: explicam o que aconteceu e o que vem agora, sem repetir as falas.
 
 Os eventos são os mesmos do narrador, com 4 ou 5 textos cada. Os textos podem ter variáveis, trocadas pelos valores da rodada: `{rival}`, `{atributo}`, `{seguidas}`, `{vencedor}`, `{cesta}`, `{meu}` e `{dele}` (a lista está no próprio JSON). Esses textos não entram no roteiro de gravação.
 

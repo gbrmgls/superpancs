@@ -317,7 +317,7 @@
     </section>
     <!-- Radinho da transmissão: quando o narrador (Agrião Bueno, à esquerda) ou o Tião da Xepa (à direita) falam,
          ele sobe de trás do rádio e se mexe, o rádio balança e o balão de quem fala abre para o lado dele.
-         No celular em pé, eles aparecem grandes no bloco #cabine, embaixo da tela, e o rádio fica no canto.
+         No celular (em pé ou deitado), eles aparecem grandes no bloco #cabine, embaixo da tela, e o rádio fica no canto.
          Um toque no rádio liga ou desliga os dois. -->
     <div id="radio" class="radio">
       <div class="locutor locutor-narrador" aria-hidden="true">
@@ -408,7 +408,7 @@
   </div>
   </div>
 
-  <!-- Celular em pé: quando o narrador e o Tião falam, os dois aparecem grandes na parte de baixo da tela, como
+  <!-- Celular (em pé ou deitado): quando o narrador e o Tião falam, os dois aparecem grandes na parte de baixo da tela, como
        num anime (quem fala fica na frente, com as linhas de ação atrás), cobrindo os botões e o rádio.
        Os desenhos são copiados do rádio (js/ui.js). Um toque pula a fala. No computador, fica escondido. -->
   <div id="cabine" class="cabine">
@@ -498,10 +498,6 @@
     </section>
 
     <aside class="fim-lado">
-      <div class="faixa-tv faixa-fim" aria-hidden="true">
-        <span class="faixa-tv-tag"><span>Plantão</span></span>
-        <span class="faixa-tv-texto"><span id="fim-narrador-texto"></span></span>
-      </div>
       <div id="fim-figurinha" class="toast" role="status" hidden>
         <img id="fim-figurinha-img" alt="">
         <span><b>Figurinha nova!</b><span id="fim-figurinha-texto"></span></span>
