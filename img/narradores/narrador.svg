@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 130" width="120" height="130"><g stroke="#1A1A1A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<g class="p-corpo">
+<path d="M12 132 Q16 101 44 94 L76 94 Q104 101 108 132Z" fill="#2B3A55"/>
+<path d="M47 94 L60 117 L73 94Z" fill="#fff"/>
+<path d="M57 101 L63 101 L65 119 L60 125 L55 119Z" fill="#D93A2B" stroke-width="2.5"/>
+<path d="M44 95 L56 122 M76 95 L64 122" fill="none"/>
+</g>
+<g class="p-braco">
+<path d="M90 108 Q104 98 103 80" fill="none" stroke-width="13"/>
+<path d="M90 108 Q104 98 103 80" fill="none" stroke="#2B3A55" stroke-width="7"/>
+<path d="M99 78 L99 64 Q103 60 106 64 L106 76" fill="#9BD16A" stroke-width="2.5"/>
+<circle cx="102" cy="79" r="7" fill="#9BD16A"/>
+</g>
+<g class="p-cabeca">
+<path d="M52 82 L52 97 L68 97 L68 82Z" fill="#7FBF4D"/>
+<g fill="#3F8E3A">
+<circle cx="31" cy="50" r="10"/><circle cx="89" cy="50" r="10"/><circle cx="36" cy="35" r="11"/><circle cx="84" cy="35" r="11"/>
+<circle cx="48" cy="25" r="12"/><circle cx="72" cy="25" r="12"/><circle cx="60" cy="20" r="11"/>
+</g>
+<g fill="#6DB34A" stroke="none"><circle cx="45" cy="21" r="4"/><circle cx="69" cy="20" r="4"/><circle cx="33" cy="31" r="3.5"/><circle cx="81" cy="31" r="3.5"/></g>
+<ellipse cx="60" cy="60" rx="29" ry="29" fill="#9BD16A"/>
+<path d="M33 44 Q35 22 60 21 Q85 22 87 44" fill="none" stroke-width="4"/>
+<rect x="25" y="50" width="10" height="17" rx="4" fill="#1A1A1A"/><rect x="85" y="50" width="10" height="17" rx="4" fill="#1A1A1A"/>
+<path d="M42 46 Q49 40 56 45 M64 45 Q71 40 78 46" fill="none" stroke-width="3.5"/>
+<ellipse cx="49" cy="55" rx="6" ry="7" fill="#fff"/><circle cx="50" cy="56" r="3" fill="#1A1A1A"/>
+<ellipse cx="71" cy="55" rx="6" ry="7" fill="#fff"/><circle cx="72" cy="56" r="3" fill="#1A1A1A"/>
+<path d="M60 59 Q65 66 59 68" fill="none" stroke-width="2.5"/>
+<g class="p-boca"><path d="M48 73 Q60 89 72 73Z" fill="#7A1E1E"/><path d="M54 81 Q60 85 66 81" fill="#E5484D" stroke="none"/></g>
+<path d="M30 64 Q31 80 42 80" fill="none" stroke-width="3"/><circle cx="44" cy="80" r="4" fill="#1A1A1A"/>
+</g>
+</g></svg>

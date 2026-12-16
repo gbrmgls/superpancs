@@ -28,7 +28,7 @@ Cada fala tem `id`, `texto` e `audio` (o caminho do arquivo dentro da pasta de �
   - `aperto`: diferença ≤ −6, ou o rival tem 4 cartas ou menos.
   - `parelho`: qualquer outro caso.
 - **Quantidade:** 20 falas por expressão para cada rival, 160 no total.
-- **Desenhos:** `img/rivais/<rival>-<expressao>.svg`.
+- **Desenhos:** `img/rivais/<rival>-<expressao>.webp`, animações 3D geradas por `ferramentas/animar-feira.py` a partir do `.svg` de mesmo nome.
 
 **Por enquanto, o rival não fala na partida** (decisão de dezembro de 2026: os balões poluíam a mesa). Ele só reage com o rosto: `pensando` na vez dele, `comemorando` ou `frustrado` na revelação. As falas dos rivais continuam no JSON, no roteiro e nos testes, para voltarem se um dia quiserem; até lá, gravá-las pode esperar.
 

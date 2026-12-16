@@ -19,7 +19,7 @@ function semente(s) {
 }
 
 // Monta um estado com mãos definidas, para testar situações específicas.
-function estadoCom(maoJogador, maoComputador, vez = JOGADOR, rodada = 1, limiteRodadas = 20) {
+function estadoCom(maoJogador, maoComputador, vez = JOGADOR, rodada = 1, limiteRodadas = 10) {
   return {
     maos: { [JOGADOR]: maoJogador.map(porNome), [COMPUTADOR]: maoComputador.map(porNome) },
     monteEmpate: [], vez, rodada, limiteRodadas, fim: false, campeao: null, motivoFim: null,
@@ -135,39 +135,39 @@ test('atributo inválido é recusado sem alterar o estado', () => {
   assert.equal(cartaDoTopo(e, COMPUTADOR).nome, 'Alface');
 });
 
-test('modo rápido tem limite de 20 rodadas; clássico não tem limite', () => {
-  assert.equal(novaPartida(CARTAS, 'rapido').limiteRodadas, 20);
+test('modo rápido tem limite de 10 rodadas; clássico não tem limite', () => {
+  assert.equal(novaPartida(CARTAS, 'rapido').limiteRodadas, 10);
   assert.equal(novaPartida(CARTAS, 'classico').limiteRodadas, null);
   assert.throws(() => novaPartida(CARTAS, 'turbo'), /Modo desconhecido/);
 });
 
-test('modo clássico continua depois da rodada 20', () => {
-  const e = estadoCom(['Caruru', 'Couve'], ['Pepino', 'Alface'], JOGADOR, 20, null);
+test('modo clássico continua depois da rodada 10', () => {
+  const e = estadoCom(['Caruru', 'Couve'], ['Pepino', 'Alface'], JOGADOR, 10, null);
   const r = jogarRodada(e, 'proteina');
   assert.equal(r.fim, false);
-  assert.equal(e.rodada, 21);
+  assert.equal(e.rodada, 11);
 });
 
-test('a rodada 19 não encerra a partida', () => {
-  const e = estadoCom(['Caruru', 'Couve'], ['Pepino', 'Alface'], JOGADOR, 19);
+test('a rodada 9 não encerra a partida', () => {
+  const e = estadoCom(['Caruru', 'Couve'], ['Pepino', 'Alface'], JOGADOR, 9);
   const r = jogarRodada(e, 'proteina');
   assert.equal(r.fim, false);
-  assert.equal(e.rodada, 20);
+  assert.equal(e.rodada, 10);
 });
 
-test('após a rodada 20 vence quem tiver mais cartas', () => {
-  const e = estadoCom(['Pepino', 'Couve', 'Salsa'], ['Caruru', 'Alface'], JOGADOR, 20);
+test('após a rodada 10 vence quem tiver mais cartas', () => {
+  const e = estadoCom(['Pepino', 'Couve', 'Salsa'], ['Caruru', 'Alface'], JOGADOR, 10);
   const r = jogarRodada(e, 'proteina'); // computador vence: fica 2 × 3
-  assert.equal(r.rodada, 20);
+  assert.equal(r.rodada, 10);
   assert.equal(r.fim, true);
   assert.equal(r.motivoFim, 'limiteRodadas');
   assert.equal(r.campeao, COMPUTADOR);
-  assert.equal(e.rodada, 20);
+  assert.equal(e.rodada, 10);
   assert.throws(() => jogarRodada(e, 'proteina'), /já terminou/);
 });
 
-test('após a rodada 20, mesma quantidade de cartas empata a partida', () => {
-  const e = estadoCom(['Alface', 'Couve', 'Salsa'], ['Abobrinha', 'Pepino', 'Chuchu'], JOGADOR, 20);
+test('após a rodada 10, mesma quantidade de cartas empata a partida', () => {
+  const e = estadoCom(['Alface', 'Couve', 'Salsa'], ['Abobrinha', 'Pepino', 'Chuchu'], JOGADOR, 10);
   const r = jogarRodada(e, 'calorias'); // empate 600 × 600: fica 2 × 2, monte com 2
   assert.equal(r.vencedor, EMPATE);
   assert.equal(r.motivoFim, 'limiteRodadas');
@@ -175,11 +175,47 @@ test('após a rodada 20, mesma quantidade de cartas empata a partida', () => {
 });
 
 test('cartas no monte de empate não contam na contagem final', () => {
-  const e = estadoCom(['Alface', 'Couve'], ['Abobrinha', 'Pepino', 'Chuchu'], JOGADOR, 20);
+  const e = estadoCom(['Alface', 'Couve'], ['Abobrinha', 'Pepino', 'Chuchu'], JOGADOR, 10);
   e.monteEmpate.push(porNome('Caruru'), porNome('Jambu'));
   const r = jogarRodada(e, 'calorias'); // empate: 1 × 2 na mão, monte com 4
   assert.equal(r.monteEmpate, 4);
   assert.equal(r.campeao, COMPUTADOR);
+});
+
+test('modo rápido: a Super PANC sempre sai, em qualquer rodada e com qualquer um dos dois', () => {
+  const aleatorio = semente(11);
+  const chaves = ATRIBUTOS.map(a => a.chave);
+  const partidas = 5000;
+  const rodadas = new Array(10).fill(0);
+  let comJogador = 0;
+  for (let p = 0; p < partidas; p++) {
+    const e = novaPartida(CARTAS, 'rapido', aleatorio);
+    assert.equal(new Set([...e.maos[JOGADOR], ...e.maos[COMPUTADOR]]).size, 32);
+    assert.equal(e.maos[JOGADOR].length, 16);
+    let saiu = 0;
+    while (!e.fim) {
+      const r = jogarRodada(e, chaves[Math.floor(aleatorio() * chaves.length)]);
+      if (saiu || !(r.cartaJogador.superTrunfo || r.cartaComputador.superTrunfo)) continue;
+      saiu = r.rodada;
+      if (r.cartaJogador.superTrunfo) comJogador++;
+    }
+    assert.ok(saiu, 'a Super PANC não saiu');
+    rodadas[saiu - 1]++;
+  }
+  // a garantia não favorece ninguém nem marca a rodada: metade das vezes com cada um, e ~10% em cada rodada
+  assert.ok(Math.abs(comJogador / partidas - 0.5) < 0.04, `com o jogador em ${comJogador} de ${partidas}`);
+  for (const n of rodadas) assert.ok(Math.abs(n / partidas - 0.1) < 0.03, rodadas.join(' '));
+});
+
+test('modo clássico: a Super PANC fica onde o embaralhamento a deixou', () => {
+  let noFundo = 0;
+  for (let s = 1; s <= 200; s++) {
+    const embaralhado = embaralhar(CARTAS, semente(s));
+    const e = novaPartida(CARTAS, 'classico', semente(s));
+    assert.deepEqual([...e.maos[JOGADOR], ...e.maos[COMPUTADOR]], embaralhado);
+    if (embaralhado.findIndex(c => c.superTrunfo) % 16 >= 10) noFundo++;
+  }
+  assert.ok(noFundo > 0);
 });
 
 test('simulação: partidas nos dois modos terminam e nunca perdem cartas', () => {
@@ -193,7 +229,7 @@ test('simulação: partidas nos dois modos terminam e nunca perdem cartas', () =
         assert.equal(totalCartas(e), 32);
         assert.ok(e.rodada < 5000, 'partida longa demais');
       }
-      if (modo === 'rapido') assert.ok(e.rodada <= 20);
+      if (modo === 'rapido') assert.ok(e.rodada <= 10);
       else assert.equal(e.motivoFim, 'semCartas');
     }
   }

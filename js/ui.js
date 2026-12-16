@@ -51,7 +51,7 @@ const el = {
   revelacao: $('revelacao'),
   revelacaoAcoes: $('revelacao-acoes'),
   explicacao: $('explicacao'),
-  explicacaoMascotes: $('explicacao-mascotes'),
+  explicacaoMascotes: document.querySelectorAll('.explicacao-mascote'),
   explicacaoNotas: $('explicacao-notas'),
   stFundo: $('st-fundo'),
   stLetreiro: $('st-letreiro'),
@@ -71,6 +71,7 @@ const el = {
   zoomDica: $('zoom-dica'),
   zoomAcoes: $('zoom-acoes'),
   ficha: $('ficha'),
+  fichaBalao: $('ficha-balao'),
   fim: $('fim'),
   fimConfig: $('fim-config'),
   fimTitulo: $('fim-titulo'),
@@ -98,7 +99,7 @@ const RIVAIS = {
   dificil: { id: 'dona-cida', nome: 'Dona Cida', de: 'da Dona Cida' },
 };
 const rival = () => RIVAIS[config.dificuldade];
-const imagemRival = (id, expressao) => `img/rivais/${id}-${expressao}.svg`;
+const imagemRival = (id, expressao) => `img/rivais/${id}-${expressao}.webp`;
 const EXPRESSOES = Object.keys(FALAS.expressoes); // neutro, pensando, comemorando, frustrado
 
 let estado = null;
@@ -121,6 +122,7 @@ let pularEtapa = null;      // durante o resultado (comparação, transmissão):
 let explicacaoPronta = false; // a explicação da rodada já apareceu: dá para seguir ou fechá-la e olhar a mesa
 let revelarRival = null;    // na vez do rival, depois que ele escolhe: vira a carta dele (um toque nela)
 let timerRevelar = null;    // avançar sozinho: vira a carta do rival sem esperar o toque
+let balaoAberto = null;     // o "?" da ficha com o balãozinho aberto
 let fichaAberta = null;     // { origem, retomarAuto } enquanto "Conheça a planta/o esporte" está na tela
 let tutorialVisto = false;  // o tutorial aparece uma vez por pessoa (volta quando a próxima começa, na vitrine)
 let transmissao = 0; // muda a cada transmissão (narrador + Tião) iniciada ou interrompida
@@ -157,6 +159,7 @@ const unidadeCurta = atributo => atributo.unidade.replace('/100g', '');
 
 const movimentoReduzido = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pausa = ms => new Promise(r => setTimeout(r, ms));
+const limitar = (v, min, max) => Math.min(Math.max(v, min), max);
 const proximoQuadro = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 // Reinicia uma animação CSS, mesmo que a classe já esteja aplicada.
@@ -168,7 +171,8 @@ function reanimar(elemento, classe) {
 
 function preCarregarImagens() {
   const rivais = Object.values(RIVAIS).flatMap(r => EXPRESSOES.map(e => imagemRival(r.id, e)));
-  for (const src of [VERSO, ...CARTAS.map(c => c.imagemLimpa), ...rivais]) new Image().src = src;
+  const radio = ['falando', 'desligado'].map(estado => `img/feira/radio-${estado}.webp`); // (sem isso, ele piscaria ao trocar)
+  for (const src of [VERSO, ...CARTAS.map(c => c.imagemLimpa), ...rivais, ...radio]) new Image().src = src;
 }
 
 function mostrarTela(nome) {
@@ -762,7 +766,7 @@ function esconderRevelacao() {
   el.revelacaoAcoes.hidden = true;
   el.explicacao.hidden = true;
   el.tabuleiro.classList.remove('explicando');
-  el.explicacaoMascotes.replaceChildren(); // as animações param quando a explicação sai
+  pararMascotes();
 }
 
 // O resultado da rodada está pronto (a explicação já apareceu, aberta ou fechada), esperando a pessoa seguir.
@@ -839,7 +843,7 @@ function fecharExplicacao() {
   pararAvancoAutomatico(); // quem fecha quer olhar a mesa com calma
   el.explicacao.hidden = true;
   el.tabuleiro.classList.remove('explicando');
-  el.explicacaoMascotes.replaceChildren();
+  pararMascotes();
   $('botao-seguir').textContent = el.continuar.textContent;
   el.revelacaoAcoes.hidden = false;
   el.revelacao.hidden = false;
@@ -855,17 +859,17 @@ function reabrirExplicacao() {
   if (config.auto && !estado.fim) iniciarAvancoAutomatico();
 }
 
-// Os mascotes (animações) das duas cartas, um de frente para o outro (o seu à esquerda): o da carta que ganhou
-// comemora e o da que perdeu fica desanimado; no empate, os dois praticam o esporte.
+// Os mascotes (animações) das duas cartas, no centro, cada um ao lado da sua carta e de frente para o outro: o da
+// carta que ganhou comemora e o da que perdeu fica desanimado; no empate, os dois praticam o esporte.
 const mascotesDaRodada = r => [[JOGADOR, r.cartaJogador], [COMPUTADOR, r.cartaComputador]].map(([lado, carta]) => ({
+  lado,
   carta,
   src: r.vencedor === EMPATE ? carta.mascote : r.vencedor === lado ? carta.mascoteVitoria : carta.mascoteDerrota,
 }));
 
 function montarMascotes(r) {
-  el.explicacaoMascotes.replaceChildren(...mascotesDaRodada(r).map(({ carta, src }, i) => {
+  for (const { lado, carta, src } of mascotesDaRodada(r)) {
     const img = document.createElement('img');
-    img.className = `explicacao-mascote${i === 1 ? ' espelhado' : ''}`;
     img.alt = '';
     // sem a pose, o mascote do esporte; sem nenhuma animação, a explicação segue sem ele
     img.onerror = () => {
@@ -873,25 +877,29 @@ function montarMascotes(r) {
       else img.src = carta.mascote;
     };
     img.src = src;
-    return img;
-  }));
+    $(`explicacao-mascote-${lado}`).replaceChildren(img);
+  }
 }
 
-// As duas cartas da rodada, lado a lado (a sua primeiro), com o atributo da rodada marcado em verde (ganhou)
-// ou vermelho (perdeu); ao lado de cada uma, "Conheça a planta" e "Conheça o esporte".
+// As animações param quando a explicação sai da tela.
+function pararMascotes() {
+  el.explicacaoMascotes.forEach(lugar => lugar.replaceChildren());
+}
+
+// As duas cartas da rodada, uma em cada ponta (a sua à esquerda), com o atributo da rodada marcado em verde (ganhou)
+// ou vermelho (perdeu); embaixo de cada uma, pequenos, "Conheça a planta" e "Conheça o esporte".
 function montarCartasDaExplicacao(r) {
   const resultado = lado => r.vencedor === EMPATE ? 'empate' : r.vencedor === lado ? 'vitoria' : 'derrota';
-  $('explicacao-cartas').replaceChildren(...[[JOGADOR, r.cartaJogador], [COMPUTADOR, r.cartaComputador]].map(([lado, carta]) => {
-    const item = document.createElement('div');
-    item.className = `explicacao-carta ${resultado(lado)}`;
+  for (const [lado, carta] of [[JOGADOR, r.cartaJogador], [COMPUTADOR, r.cartaComputador]]) {
+    const item = $(`explicacao-carta-${lado}`);
+    item.className = `explicacao-carta lado-${lado} ${resultado(lado)}`;
     item.innerHTML = '<span class="explicacao-carta-dono"></span><div class="explicacao-carta-face"><div class="face face-frente"></div></div>';
     item.querySelector('.explicacao-carta-dono').textContent = lado === JOGADOR ? 'Sua carta' : `Carta ${rival().de}`;
     const face = item.querySelector('.face');
     montarFrente(face, carta);
     face.querySelector(`.faixa[data-chave="${r.atributo}"]`).classList.add('escolhida');
     item.append(botoesDaFicha(carta));
-    return item;
-  }));
+  }
 }
 
 // ---------- Conheça a planta / Conheça o esporte (fichas de js/informacoes.js) ----------
@@ -919,21 +927,21 @@ function botoesDaFicha(carta) {
   return grupo;
 }
 
-// Tudo o que está na carta, explicado: o tipo da planta e os nutrientes (ou o esporte e as calorias),
-// com as estrelas e o que cada número quer dizer, e uma curiosidade.
+// O que está na carta, em poucas palavras: o nome com o tipo da planta (ou de quem é o esporte) ao lado, os valores
+// com as estrelas e uma curiosidade. O que cada coisa quer dizer fica num "?" ao lado dela, para quem quiser saber.
 function abrirFicha(tipo, carta, origem) {
   const planta = tipo === 'planta';
   const ficha = planta ? fichaDaPlanta(carta) : fichaDoEsporte(carta);
   Sons.tocar('clique');
+  fecharBalao();
   el.ficha.className = `ficha ficha-${tipo}${carta.superTrunfo ? ' ficha-super' : ''}`;
-  $('ficha-rotulo').textContent = planta ? 'Conheça a planta' : 'Conheça o esporte';
   $('ficha-titulo').textContent = ficha.titulo;
   const imagem = $('ficha-imagem');
   imagem.onerror = () => { imagem.onerror = null; imagem.src = carta.imagemLimpa; }; // sem a animação, o desenho da carta
   imagem.src = planta ? carta.mascote : carta.imagemLimpa;
   const subtitulo = $('ficha-subtitulo');
-  if (planta && ficha.tipo === 'super') subtitulo.replaceChildren(brilhoSuperPanc());
-  else subtitulo.textContent = planta ? ficha.tipoNome : `esporte ${CARTAS_FEMININAS.has(carta.nome) ? 'da' : 'do'} ${carta.nome}`;
+  if (planta) subtitulo.replaceChildren(ficha.tipo === 'super' ? brilhoSuperPanc() : ficha.tipoNome, botaoAjuda(ficha.tipoNome, ficha.tipoTexto));
+  else subtitulo.textContent = `esporte ${CARTAS_FEMININAS.has(carta.nome) ? 'da' : 'do'} ${carta.nome}`;
 
   const corpo = $('ficha-corpo');
   corpo.replaceChildren();
@@ -944,19 +952,20 @@ function abrirFicha(tipo, carta, origem) {
     corpo.append(p);
     return p;
   };
-  paragrafo('ficha-texto', planta ? ficha.tipoTexto : ficha.descricao);
+  if (!planta) paragrafo('ficha-texto', ficha.descricao);
   paragrafo('ficha-tabela-titulo', ficha.tabela);
   const tabela = document.createElement('table');
   tabela.className = 'ficha-tabela';
   tabela.setAttribute('aria-label', ficha.tabela);
   tabela.innerHTML = `<thead><tr><th scope="col">${planta ? 'Nutriente' : 'Gasto'}</th>` +
     '<th scope="col">Quanto</th><th scope="col">Nível</th></tr></thead><tbody></tbody>';
+  tabela.tHead.rows[0].cells[2].append(botaoAjuda('as estrelas', ficha.legenda));
   for (const linha of ficha.linhas) {
     const tr = document.createElement('tr');
-    tr.innerHTML = '<th scope="row"><b></b><small></small></th><td class="ficha-valor"></td>' +
+    tr.innerHTML = '<th scope="row"><b></b></th><td class="ficha-valor"></td>' +
       '<td class="ficha-nivel"><i class="estrelas"><span class="so-leitor"></span></i><span></span></td>';
     tr.querySelector('th b').textContent = linha.nome;
-    tr.querySelector('th small').textContent = linha.texto;
+    tr.querySelector('th').append(botaoAjuda(linha.nome, linha.texto));
     tr.querySelector('.ficha-valor').textContent = linha.valor;
     tr.querySelector('.estrelas').style.setProperty('--n', linha.estrelas);
     tr.querySelector('.estrelas .so-leitor').textContent = `${plural(linha.estrelas, 'estrela')} de 3: `;
@@ -964,7 +973,6 @@ function abrirFicha(tipo, carta, origem) {
     tabela.tBodies[0].append(tr);
   }
   corpo.append(tabela);
-  paragrafo('ficha-legenda', ficha.legenda);
   const curiosidade = paragrafo('ficha-curiosidade', ficha.curiosidade);
   const titulo = document.createElement('b');
   titulo.textContent = 'Você sabia? ';
@@ -979,11 +987,56 @@ function abrirFicha(tipo, carta, origem) {
   $('ficha-fechar').focus({ preventScroll: true });
 }
 
+// O "?" ao lado de um nome: um toque abre o balãozinho com a explicação; outro toque, em qualquer lugar, fecha.
+function botaoAjuda(sobre, texto) {
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'ajuda';
+  botao.textContent = '?';
+  botao.setAttribute('aria-label', `O que quer dizer: ${sobre}`);
+  botao.setAttribute('aria-expanded', 'false');
+  botao.addEventListener('click', evento => {
+    evento.stopPropagation();
+    const abrir = balaoAberto !== botao;
+    fecharBalao();
+    if (!abrir) return;
+    Sons.tocar('clique');
+    balaoAberto = botao;
+    botao.setAttribute('aria-expanded', 'true');
+    escreverTexto(el.fichaBalao, texto);
+    el.fichaBalao.hidden = false;
+    posicionarBalao();
+  });
+  return botao;
+}
+
+// Em cima do "?" (ou embaixo, se não couber), sem sair da tela; o bico aponta para ele.
+function posicionarBalao() {
+  const b = balaoAberto.getBoundingClientRect();
+  const balao = el.fichaBalao;
+  const { offsetWidth: largura, offsetHeight: altura } = balao;
+  const meio = b.left + b.width / 2;
+  const x = limitar(meio - largura / 2, 10, window.innerWidth - largura - 10);
+  const embaixo = b.top - altura - 12 < 8;
+  balao.classList.toggle('embaixo', embaixo);
+  balao.style.left = `${x}px`;
+  balao.style.top = `${embaixo ? b.bottom + 12 : b.top - altura - 12}px`;
+  balao.style.setProperty('--bico-x', `${limitar(meio - x, 16, largura - 16)}px`);
+}
+
+function fecharBalao() {
+  if (!balaoAberto) return;
+  balaoAberto.setAttribute('aria-expanded', 'false');
+  balaoAberto = null;
+  el.fichaBalao.hidden = true;
+}
+
 // devolverFoco = false fecha na hora, sem mexer no foco (quando a partida acaba ou recomeça).
 function fecharFicha(devolverFoco = true) {
   if (!fichaAberta) return;
   const { origem, retomarAuto } = fichaAberta;
   fichaAberta = null;
+  fecharBalao();
   el.ficha.hidden = true;
   if (!devolverFoco) return;
   if (origem.isConnected) origem.focus({ preventScroll: true });
@@ -993,11 +1046,16 @@ function fecharFicha(devolverFoco = true) {
 function montarFicha() {
   $('ficha-fechar').addEventListener('click', () => fecharFicha());
   el.ficha.querySelector('.ficha-fundo').addEventListener('click', () => fecharFicha());
-  // Esc fecha só a ficha (e não a carta ampliada que está embaixo dela)
+  // um toque fora do "?" fecha o balão; se a ficha rolar ou a tela mudar de tamanho, ele também sai
+  el.ficha.addEventListener('click', fecharBalao);
+  el.ficha.querySelector('.ficha-placa').addEventListener('scroll', fecharBalao);
+  window.addEventListener('resize', fecharBalao);
+  // Esc fecha o balão; sem balão, só a ficha (e não a carta ampliada que está embaixo dela)
   document.addEventListener('keydown', evento => {
     if (evento.key !== 'Escape' || !fichaAberta) return;
     evento.stopImmediatePropagation();
-    fecharFicha();
+    if (balaoAberto) fecharBalao();
+    else fecharFicha();
   }, true);
 }
 
@@ -1117,6 +1175,8 @@ async function resolverRodada(chave) {
   clearTimeout(timerRevelar);
   const minha = mesa.emJogo[JOGADOR];
   const dele = mesa.emJogo[COMPUTADOR];
+  // atributo escolhido: as duas cartas travam até o fim da rodada (o mouse em cima não acende mais a borda)
+  for (const item of [minha, dele]) item.el.classList.add('travada');
   minha.el.classList.remove('escolhendo', 'ampliar');
   minha.el.querySelectorAll('.faixa').forEach(f => { f.disabled = true; });
   minha.el.querySelector(`.faixa[data-chave="${chave}"]`).classList.add('escolhida');
@@ -1294,7 +1354,7 @@ function cartaDestaque() {
 
 // ---------- Carta ampliada (celular) ----------
 
-// Sem mouse (ou tela estreita) não há zoom ao passar o mouse: aí o toque amplia a carta.
+// Sem mouse (ou tela estreita), a carta da mesa fica pequena demais para escolher nela: aí o toque a amplia.
 const modoToque = () => !window.matchMedia('(hover: hover) and (min-width: 701px)').matches;
 
 // Escolha feita num atributo da carta ampliada.
@@ -1711,8 +1771,7 @@ const PASSOS_TUTORIAL = [
   { grupo: 'A mesa', alvo: () => el.slot[JOGADOR], titulo: 'A sua carta', demo: JOGADOR,
     texto: () => (modoToque()
       ? 'A cada rodada, você tira a carta de cima da sua sacola, aberta. Na sua vez, toque nela para ver de perto e escolher o atributo.'
-      : 'A cada rodada, você tira a carta de cima da sua sacola, aberta. Na sua vez, clique num atributo dela ' +
-        '(passar o mouse aumenta a carta).') },
+      : 'A cada rodada, você tira a carta de cima da sua sacola, aberta. Na sua vez, clique num atributo dela.') },
   { grupo: 'A mesa', alvo: () => el.slot[COMPUTADOR], titulo: () => `A carta ${rival().de}`, demo: COMPUTADOR,
     texto: () => `A carta ${rival().de} fica virada. Na vez ${doRival().dele}, ${doRival().ele} escolhe o atributo, ` +
       `e é você quem ${toca()} na carta ${doRival().dele} para revelar.` },
@@ -1858,7 +1917,6 @@ function posicionarFoco() {
     // não cabe ao lado (alvo alto e largo, como as duas bancas no celular): no meio da tela, sem bico
     lado = 'meio'; x = (innerWidth - d.width) / 2; y = (innerHeight - d.height) / 2;
   }
-  const limitar = (v, min, max) => Math.min(Math.max(v, min), max);
   x = limitar(x, margem, innerWidth - d.width - margem);
   y = limitar(y, margem, innerHeight - d.height - margem);
   dica.style.left = `${x}px`;
@@ -2149,9 +2207,10 @@ el.tabuleiro.addEventListener('click', evento => {
   if (evento.target.closest('button, .explicacao-placa')) return;
   if (pularEtapa) pularEtapa();
 });
-// o narrador e o Tião do bloco do celular são os mesmos desenhos do rádio; um toque no bloco pula a fala
+// o narrador e o Tião do bloco do celular são as mesmas animações do rádio; um toque no bloco pula a fala
 for (const quem of ['narrador', 'comentarista']) {
-  el.cabine.querySelector(`.cabine-${quem}`).append(document.querySelector(`.locutor-${quem} svg`).cloneNode(true));
+  const animacoes = document.querySelectorAll(`.locutor-${quem} img`);
+  el.cabine.querySelector(`.cabine-${quem}`).append(...[...animacoes].map(img => img.cloneNode(true)));
 }
 el.cabine.addEventListener('click', () => { if (pularEtapa) pularEtapa(); });
 el.som.addEventListener('click', alternarSom);
