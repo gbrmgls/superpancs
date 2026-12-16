@@ -1027,10 +1027,10 @@ h1 { margin: 0; font-weight: 400; }
 .explicacao-placa {
   position: relative;
   z-index: 40;
-  width: min(720px, 100%);
+  width: min(760px, 100%);
   max-height: 100%;
   display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
   grid-template-areas: "mascote corpo" "cartas cartas" "seguir seguir";
   align-items: center;
   gap: 10px 22px;
@@ -1063,16 +1063,16 @@ h1 { margin: 0; font-weight: 400; }
 }
 .explicacao.derrota .explicacao-resultado { background: var(--lona); }
 .explicacao.empate .explicacao-resultado { background: var(--empate); color: var(--tinta); }
-/* o mascote (animação) da carta vencedora; no empate, os dois, um de frente para o outro */
+/* os mascotes (animações) das duas cartas, um de frente para o outro: quem ganhou comemora, quem perdeu desanima */
 .explicacao-mascotes { grid-area: mascote; align-self: center; display: flex; justify-content: center; align-items: flex-end; min-height: 120px; }
 .explicacao-mascote {
   display: block;
-  width: 100%;
+  width: 60%;
   max-width: 220px;
+  margin-inline: -5%; /* (as animações têm sobra transparente dos lados) */
   filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .2));
   animation: entrar-mascote .55s cubic-bezier(.2, .9, .3, 1.3) .15s both;
 }
-.explicacao-mascotes.dois .explicacao-mascote { width: 54%; margin-inline: -2%; }
 .explicacao-mascote.espelhado { scale: -1 1; }
 @keyframes entrar-mascote {
   from { opacity: 0; transform: translateY(40px) scale(.6); }
@@ -2487,7 +2487,7 @@ h1 { margin: 0; font-weight: 400; }
   .etiqueta { font-size: 15px; }
   /* a placa pode rolar (telas baixas); a etiqueta do resultado vem dentro dela, no alto */
   .explicacao { --espaco-baixo: 12px; padding-top: 12px; }
-  .explicacao-placa { width: min(640px, 100%); grid-template-columns: 150px minmax(0, 1fr); grid-template-areas: "resultado resultado" "mascote corpo" "cartas cartas" "seguir seguir"; gap: 8px 18px; padding-top: 16px; overflow: auto; }
+  .explicacao-placa { width: min(700px, 100%); grid-template-columns: 190px minmax(0, 1fr); grid-template-areas: "resultado resultado" "mascote corpo" "cartas cartas" "seguir seguir"; gap: 8px 18px; padding-top: 16px; overflow: auto; }
   .explicacao-resultado { grid-area: resultado; position: static; justify-self: center; transform: skewX(-12deg); font-size: 20px; padding: 4px 18px 5px; box-shadow: 0 4px 0 var(--tinta); }
   .explicacao-carta { --carta-exp: 118px; }
   .botao-ficha { white-space: normal; max-width: 132px; }
@@ -2634,7 +2634,7 @@ h1 { margin: 0; font-weight: 400; }
   .explicacao-resultado { grid-area: resultado; position: static; justify-self: center; transform: skewX(-12deg); font-size: 18px; padding: 4px 16px 5px; border-width: 2px; box-shadow: 0 3px 0 var(--tinta); }
   .explicacao-fechar { top: 8px; right: 8px; width: 34px; height: 34px; }
   .explicacao-mascotes { min-height: 0; height: 84px; }
-  .explicacao-mascote, .explicacao-mascotes.dois .explicacao-mascote { width: auto; height: 100%; max-width: none; margin-inline: -4px; }
+  .explicacao-mascote { width: auto; height: 100%; max-width: none; margin-inline: -4px; }
   .explicacao-corpo { gap: 7px; padding-right: 0; }
   .explicacao-escolha { font-size: 10.5px; }
   .explicacao-escolha .icone-atributo { width: 15px; height: 15px; }

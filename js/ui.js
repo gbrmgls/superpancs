@@ -740,6 +740,7 @@ function mostrarRevelacao(r) {
   else if (daCesta > 0) el.veredito.insertAdjacentHTML('beforeend', `<span class="da-cesta">${cesta}<b>+${daCesta}</b></span>`);
 
   el.detalhe.textContent = descreverRodada(r);
+  for (const { src } of mascotesDaRodada(r)) new Image().src = src; // prontos quando a explicação abrir
   el.revelacaoAcoes.hidden = true; // (só com a explicação fechada pelo X)
   el.revelacao.hidden = false;
   posicionarRevelacao();
@@ -854,17 +855,24 @@ function reabrirExplicacao() {
   if (config.auto && !estado.fim) iniciarAvancoAutomatico();
 }
 
-// O mascote (animação) da carta vencedora; no empate, os dois, um de frente para o outro.
+// Os mascotes (animações) das duas cartas, um de frente para o outro (o seu à esquerda): o da carta que ganhou
+// comemora e o da que perdeu fica desanimado; no empate, os dois praticam o esporte.
+const mascotesDaRodada = r => [[JOGADOR, r.cartaJogador], [COMPUTADOR, r.cartaComputador]].map(([lado, carta]) => ({
+  carta,
+  src: r.vencedor === EMPATE ? carta.mascote : r.vencedor === lado ? carta.mascoteVitoria : carta.mascoteDerrota,
+}));
+
 function montarMascotes(r) {
-  const cartas = r.vencedor === EMPATE ? [r.cartaJogador, r.cartaComputador]
-    : [r.vencedor === JOGADOR ? r.cartaJogador : r.cartaComputador];
-  el.explicacaoMascotes.classList.toggle('dois', cartas.length === 2);
-  el.explicacaoMascotes.replaceChildren(...cartas.map((carta, i) => {
+  el.explicacaoMascotes.replaceChildren(...mascotesDaRodada(r).map(({ carta, src }, i) => {
     const img = document.createElement('img');
     img.className = `explicacao-mascote${i === 1 ? ' espelhado' : ''}`;
     img.alt = '';
-    img.onerror = () => img.remove(); // sem a animação, a explicação segue sem mascote
-    img.src = carta.mascote;
+    // sem a pose, o mascote do esporte; sem nenhuma animação, a explicação segue sem ele
+    img.onerror = () => {
+      if (img.src.endsWith(carta.mascote)) img.remove();
+      else img.src = carta.mascote;
+    };
+    img.src = src;
     return img;
   }));
 }

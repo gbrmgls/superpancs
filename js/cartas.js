@@ -27,7 +27,11 @@ function carta(id, arquivo, nome, esporte, tipo, valores, estrelas, superTrunfo 
     superTrunfo,
     imagem: `img/cartas/${arquivo}.webp`,
     imagemLimpa: `img/cartas-limpas/${arquivo}.webp`,
-    mascote: `img/mascotes/${arquivo}.webp`, // personagem animado (fundo transparente), gerado por ferramentas/animar-*.py
+    // personagem animado em 3D (fundo transparente), gerado por ferramentas/animar-cartas.py: praticando o esporte,
+    // comemorando (quando a carta ganha a rodada) e desanimado (quando perde)
+    mascote: `img/mascotes/${arquivo}.webp`,
+    mascoteVitoria: `img/mascotes/${arquivo}-vitoria.webp`,
+    mascoteDerrota: `img/mascotes/${arquivo}-derrota.webp`,
     imagemOriginal: `imagens-cartas-superpancs/${arquivo}.jpg`,
     valores: { proteina, carboidrato, fibras, calorias },
     estrelas: { proteina: eProteina, carboidrato: eCarboidrato, fibras: eFibras, calorias: eCalorias },
