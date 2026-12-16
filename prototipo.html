@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SuperPANCs: protótipo do duelo</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Permanent+Marker&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/prototipo.css">
+</head>
+<body>
+<!-- PROTÓTIPO da rodada em duelo (branch prototipo-duelo). Usa as mesmas regras, cartas, falas e sons do jogo
+     (js/jogo.js, js/cartas.js, js/ia.js, js/falas.js, js/sons.js e js/musica.js); só a tela é nova (js/prototipo.js e
+     css/prototipo.css). O jogo de verdade continua no index.html, sem nenhuma mudança. -->
+<main id="palco" class="palco">
+  <!-- Tudo o que a câmera aproxima e treme: a feira, a banca e quem está em cima dela -->
+  <div id="camera" class="camera" aria-hidden="true">
+    <div class="fundo"></div>
+    <div class="tarde"></div>
+    <img id="rival" class="rival" src="img/rivais/seu-ze-neutro.webp" alt="">
+    <div class="banca"></div>
+    <div class="radio"><img id="radio" src="img/feira/radio-ligado.webp" alt=""></div>
+    <div id="cesta" class="cesta" hidden><img src="img/feira/cesta-fundo.webp" alt=""><span class="cesta-cartas"></span><img src="img/feira/cesta-frente.webp" alt=""></div>
+    <div id="raios" class="raios"></div>
+    <!-- A balança em duas camadas: os mascotes ficam em pé nos pratos, entre as correntes (atrás) e a beira (na frente) -->
+    <div id="balanca" class="balanca">
+      <div class="prato" data-lado="jogador"><img class="corrente" src="img/duelo/balanca-corrente.webp" alt=""><img class="bandeja" src="img/duelo/balanca-prato.webp" alt=""></div>
+      <div class="prato" data-lado="computador"><img class="corrente" src="img/duelo/balanca-corrente.webp" alt=""><img class="bandeja" src="img/duelo/balanca-prato.webp" alt=""></div>
+      <img class="balanca-haste" src="img/duelo/balanca-haste.webp" alt="">
+      <img class="balanca-corpo" src="img/duelo/balanca-corpo.webp" alt="">
+    </div>
+    <div id="atores"></div>
+    <div id="balanca-frente" class="balanca balanca-frente">
+      <div class="prato" data-lado="jogador"><img class="bandeja" src="img/duelo/balanca-prato.webp" alt=""><span class="prato-pesos"></span><b class="etiqueta"></b></div>
+      <div class="prato" data-lado="computador"><img class="bandeja" src="img/duelo/balanca-prato.webp" alt=""><span class="prato-pesos"></span><b class="etiqueta"></b></div>
+    </div>
+    <canvas id="efeitos" class="efeitos"></canvas>
+    <div class="lona"></div>
+    <div id="bandeirinhas" class="bandeirinhas"></div>
+  </div>
+
+  <div id="monte-jogador" class="monte monte-jogador" aria-hidden="true" hidden><i></i><i></i><i></i><b>16</b></div>
+  <div id="monte-computador" class="monte monte-computador" aria-hidden="true" hidden><i></i><i></i><i></i><b>16</b></div>
+  <div id="estrelas" class="palpites" aria-hidden="true" hidden><img src="img/duelo/estrela.webp" alt=""><b>0</b></div>
+  <div id="cartas"></div>
+  <img id="mao" class="mao" src="img/duelo/mao-jogador.webp" alt="" hidden>
+  <button id="bafo" class="bafo" type="button" aria-label="Bater bafo: ganhar as cartas" hidden></button>
+  <button id="som" class="som" type="button" aria-pressed="true" aria-label="Som"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="som-ondas" d="M16 8.5q2.6 3.5 0 7M18.6 6q4.6 6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="som-x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+
+  <div id="abertura" class="abertura">
+    <h1 class="placa-nome">Super PANCs</h1>
+    <button id="jogar" class="cartaz cartaz-botao" type="button">Jogar!</button>
+  </div>
+  <div id="fim" class="fim" hidden>
+    <p id="fim-titulo" class="placa-nome"></p>
+    <button id="de-novo" class="cartaz cartaz-botao" type="button">De novo!</button>
+  </div>
+  <p id="aviso" class="so-leitor" aria-live="polite"></p>
+</main>
+<script src="js/cartas.js"></script>
+<script src="js/jogo.js"></script>
+<script src="js/explicacao.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/falas-dados.js"></script>
+<script src="js/falas.js"></script>
+<script src="js/sons.js"></script>
+<script src="js/musica.js"></script>
+<script src="js/prototipo.js"></script>
+</body>
+</html>
