@@ -6,8 +6,10 @@ Uso:
     python3 ferramentas/animar-duelo.py fundo balanca # só alguns (nomes em TRABALHOS)
 
 Saída (img/duelo/): fundo (a feira de manhã, com o Pão de Açúcar e o calçadão), banca (a arena: grama de feira com as
-linhas da quadra), balança (corpo, haste e prato, que o jogo mexe separados), mãos do bafo, vassoura e os poderes dos
-atributos (músculo, raio, chama e estrela).
+linhas da quadra), balança (corpo, haste e prato, que o jogo mexe separados), a sua mão do bafo, a mão que aponta, a lousa
+das informações, vassoura e os poderes dos atributos (músculo, raio, chama, a estrela da carta e a coroa da Super PANC).
+Dos rivais: o corpo sem braços em cada expressão (o neutro é o de img/rivais/) e as peças dos braços (braço, antebraço,
+junta e mãos), que o jogo prende nos ombros e leva até a mesa, e a carta que eles seguram no leque.
 Requer: numpy e Pillow. Usa o motor de ferramentas/animar-cartas.py e as peças de ferramentas/animar-feira.py.
 """
 import importlib.util
@@ -309,22 +311,190 @@ def gerar_balanca():
 
 # ---------- mãos, vassoura e poderes ----------
 
+def mao_aberta(tris):
+    """A mão esquerda aberta vista pelas costas, dedos para cima e o pulso em (0, -26)."""
+    elipsoide(tris, (0, 0, 0), (34, 37, 13), parado, obj('pele'), lambda p: (abs(p[0]) % 60, abs(p[1]) % 60), sub=1)
+    for x, dx, comp in ((-25, -13, 50), (-9, -4, 62), (8, 4, 60), (24, 13, 47)):
+        a, b = V3(x, 22, 2), V3(x + dx, 22 + comp, 4)
+        tubo(tris, [(a, 10.5), ((a + b) / 2, 10), (b, 8.4)], obj('pele'), n=6)
+        elipsoide(tris, b, (8.6, 9, 8), parado, obj('pele'), meio_uv, sub=0)
+    tubo(tris, [(V3(26, -12, 0), 11), (V3(50, 8, 5), 9.6), (V3(60, 27, 6), 8)], obj('pele'), n=6)
+    elipsoide(tris, (60, 28, 6), (8.4, 9, 8), parado, obj('pele'), meio_uv, sub=0)
+
+
+def mao_fechada(tris):
+    """A mesma mão com os dedos dobrados por cima do que ela segura."""
+    elipsoide(tris, (0, 0, 0), (31, 33, 15), parado, obj('pele'), lambda p: (abs(p[0] + 20) % 60, abs(p[1]) % 60), sub=1)
+    for x, alto in ((-22, 43), (-7, 49), (8, 48), (22, 41)):
+        tubo(tris, [(V3(x, 14, 8), 10), (V3(x * .95, alto - 9, 17), 9.6)], obj('pele'), n=6)
+        elipsoide(tris, (x * .95, alto - 7, 16), (9.6, 10, 9.4), parado, obj('dobra'), meio_uv, sub=1)
+    tubo(tris, [(V3(25, -12, 4), 10.5), (V3(41, 8, 10), 9.6), (V3(38, 27, 14), 8.6)], obj('pele'), n=6)
+    elipsoide(tris, (37, 29, 14), (8.8, 9, 8.6), parado, obj('pele'), meio_uv, sub=0)
+
+
 def gerar_maos():
-    """A mão aberta que bate o bafo, vista de cima: a sua com luva de feira; a do Seu Zé, com a manga amarela."""
-    for nome, pele, punho, manga in (('jogador', '#F28C28', '#FFF3DC', '#2F7A2B'), ('rival', '#9A623C', '#F2C230', '#F2C230')):
-        texs = dict(pele=mancha(pele, 80, .05), palma=mancha(pele, 82, .05) * .95, punho=mancha(punho, 81, .05), manga=mancha(manga, 83, .07))
+    """A sua mão, vista de cima, com luva de feira: aberta para bater o bafo e fechada para tirar as cartas da cesta (a do
+    rival é o braço dele)."""
+    texs = dict(pele=mancha('#F28C28', 80, .05), dobra=mancha('#DE7A1C', 84, .05), punho=mancha('#FFF3DC', 81, .05), manga=mancha('#2F7A2B', 83, .07))
+    for nome, dedos in (('mao-jogador', mao_aberta), ('mao-jogador-segura', mao_fechada)):
         tris = []
-        elipsoide(tris, (0, 0, 0), (34, 37, 13), parado, obj('pele'), lambda p: (abs(p[0]) % 60, abs(p[1]) % 60), sub=1)
-        for x, dx, comp in ((-25, -13, 50), (-9, -4, 62), (8, 4, 60), (24, 13, 47)):
-            a, b = V3(x, 22, 2), V3(x + dx, 22 + comp, 4)
-            tubo(tris, [(a, 10.5), ((a + b) / 2, 10), (b, 8.4)], obj('pele'), n=6)
-            elipsoide(tris, b, (8.6, 9, 8), parado, obj('pele'), meio_uv, sub=0)
-        tubo(tris, [(V3(26, -12, 0), 11), (V3(50, 8, 5), 9.6), (V3(60, 27, 6), 8)], obj('pele'), n=6)
-        elipsoide(tris, (60, 28, 6), (8.4, 9, 8), parado, obj('pele'), meio_uv, sub=0)
+        dedos(tris)
         tubo(tris, [(V3(0, -26, 0), 25), (V3(0, -44, 0), 27)], obj('punho'), n=8)
-        tubo(tris, [(V3(0, -42, 0), 23), (V3(0, -90, -4), 28), (V3(0, -400, -8), 30)], obj('manga'), n=8)   # comprida: some para fora da tela
+        tubo(tris, [(V3(0, -42, 0), 23), (V3(0, -90, -4), 28), (V3(0, -820, -8), 30)], obj('manga'), n=8)   # comprida: some para fora da tela, mesmo quando alcança a cesta
         cam = feira.escala_da_camera(motor.Camera(guinada=-12, inclinacao=16))
-        feira.salvar_parado(feira.quadro_fixo(170, 420, cam, tris, texs, (0, 0, 0), (78, 104)), os.path.join(SAIDA, f'mao-{nome}.webp'))
+        feira.salvar_parado(feira.quadro_fixo(170, 840, cam, tris, texs, (0, 0, 0), (78, 104)), os.path.join(SAIDA, f'{nome}.webp'))
+
+
+# ---------- rivais: corpo sem braços e as peças dos braços ----------
+
+VESTIR = {'seu-ze': dict(pele='#B87A4B', manga='#F4C430', estampa='#3F8E3A', punho='#E0AC22'),
+          'dona-cida': dict(pele='#D9A27A', manga='#F6E7C8', listra='#E3C79A', punho='#FFF6E2')}
+
+
+def textura_manga(c):
+    t = mancha(c['manga'], 83, .05)
+    if 'estampa' in c:                                    # as folhinhas da camisa do Seu Zé
+        for x, y in ((6, 6), (34, 2), (20, 22), (50, 18), (4, 40), (36, 38), (18, 54), (52, 52)):
+            for dx, dy in ((0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (3, 1), (4, 0), (5, 1), (4, 1)):
+                t[(y + dy) % TEX, (x + dx) % TEX] = motor.cor(c['estampa'])
+    if 'listra' in c:
+        t[:, ::9] = t[:, ::9] * .45 + np.array(motor.cor(c['listra']), float) * .55
+    return t
+
+
+def gerar_bracos():
+    """Cada peça na vertical, com 2,5 px para cada px do retrato: o braço cresce quando vem para a frente. O jogo estica
+    as duas partes do braço entre as juntas (ombro, cotovelo e pulso), então elas não têm ponta: a junta é uma bola."""
+    cam = lambda k=1.0, g=0, i=0: escalar(feira.escala_da_camera(motor.Camera(guinada=g, inclinacao=i)), k)
+    for nome, c in VESTIR.items():
+        texs = dict(pele=mancha(c['pele'], 80, .05), dobra=mancha(c['pele'], 84, .05) * .9, manga=textura_manga(c), lisa=mancha(c['manga'], 83, .05), punho=mancha(c['punho'], 81, .04),
+                    lapis=cor_lisa('#FFC93C'), ponta=cor_lisa('#E8C98A'), grafite=cor_lisa('#3A3A3A'))
+        salvar = lambda peca, quadro: feira.salvar_parado(quadro, os.path.join(SAIDA, f'{nome}-{peca}.webp'))
+        uv = lambda p: (abs(p[0] + 20) % 60, abs(p[1]) % 60)
+        for peca, r0, r1 in (('braco', 20, 19), ('antebraco', 19, 15)):
+            tris = []
+            y1 = -100 if peca == 'braco' else -84
+            tubo(tris, [(V3(0, 12, 0), r0), (V3(0, y1 / 2, 0), (r0 + r1) / 2), (V3(0, y1 - 12 * (peca == 'braco'), 0), r1)], obj('manga'), n=9)
+            if peca == 'antebraco':
+                tubo(tris, [(V3(0, -80, 0), r1 + 2.5), (V3(0, -93, 0), r1 + 2.5)], obj('punho'), n=9)
+                tubo(tris, [(V3(0, -90, 0), 10.5), (V3(0, -112, 0), 10.5)], obj('pele'), n=7)
+            salvar(peca, feira.quadro_fixo(48, 100, cam(), tris, texs, (0, 0, 0), (24, 0)))
+        tris = []
+        elipsoide(tris, (0, 0, 0), (20.5, 20.5, 20.5), parado, obj('lisa'), uv, sub=1)
+        salvar('junta', feira.quadro_fixo(44, 44, cam(), tris, texs, (0, 0, 0), (22, 22)))
+        tris = []
+        mao_aberta(tris)
+        salvar('mao-aberta', feira.quadro_fixo(88, 88, cam(.62, -12, 16), tris, texs, (0, -26, 0), (38, 76)))
+        # segurando: os dedos dobrados por cima da carta
+        for peca in ('segura', 'lapis')[:1 if nome == 'seu-ze' else 2]:
+            tris = []
+            mao_fechada(tris)
+            if peca == 'lapis':
+                a, b = V3(34, 10, 26), V3(-40, 78, 20)
+                d = (b - a) / np.linalg.norm(b - a)
+                tubo(tris, [(a, 5.5), (b, 5.5)], obj('lapis'), n=6)
+                tubo(tris, [(b, 5.5), (b + d * 13, 1.6)], obj('ponta'), n=6)
+                tubo(tris, [(b + d * 11, 2.4), (b + d * 17, .4)], obj('grafite'), n=5)
+            salvar(f'mao-{peca}', feira.quadro_fixo(88, 88, cam(.62, -12, 16), tris, texs, (0, -26, 0), (38, 76)))
+        if nome == 'seu-ze':
+            continue
+        # um dedo só: o ajuste e o toque da Dona Cida
+        tris = []
+        elipsoide(tris, (0, 0, 0), (31, 33, 15), parado, obj('pele'), uv, sub=1)
+        tubo(tris, [(V3(18, 18, 4), 11), (V3(21, 52, 6), 10.4), (V3(22, 84, 6), 8.8)], obj('pele'), n=7)
+        elipsoide(tris, (22, 85, 6), (9, 10, 8.6), parado, obj('pele'), meio_uv, sub=1)
+        for x, y in ((-24, 20), (-9, 27), (6, 27)):
+            elipsoide(tris, (x, y, 10), (9.4, 11, 11), parado, obj('dobra'), meio_uv, sub=1)
+        tubo(tris, [(V3(27, -12, 8), 10), (V3(18, 4, 18), 9.4), (V3(0, 10, 21), 8)], obj('pele'), n=6)
+        salvar('mao-aponta', feira.quadro_fixo(88, 88, cam(.62, -12, 16), tris, texs, (0, -26, 0), (38, 76)))
+
+
+def escalar(cam, k):
+    cam.k *= k
+    return cam
+
+
+def gerar_carta_da_mao():
+    """O verso da carta em miniatura: em pé, na mão do rival, e deitada, para o jogo empilhar os montes em cima da banca."""
+    with Image.open(os.path.join(feira.RAIZ, 'img', 'cartas', 'verso.webp')) as im:
+        verso = im.convert('RGB')
+    q = np.clip((np.array(verso.resize((54, 90), Image.LANCZOS), float) - 128) * 1.12 + 120, 0, 255)
+    alfa = np.full((90, 54), 255.0)
+    q[[0, -1], :] = q[:, [0, -1]] = motor.cor('#6E7F63')
+    q[1, 1:-1] = q[1:-1, 1] = motor.cor('#FFFFFF')
+    q[-2, 1:-1] = q[1:-1, -2] = motor.cor('#C9CDB6')
+    for y in (0, -1):
+        for x in (0, -1):
+            alfa[y, x] = 0
+    motor.LARG, motor.ALT = 54, 90
+    feira.salvar_parado(motor.dither(q, alfa), os.path.join(SAIDA, 'carta-mao.webp'))
+    topo = np.clip((np.array(verso.resize((TEX, TEX), Image.LANCZOS), float) - 128) * 1.12 + 124, 0, 255)
+    topo[[0, -1], :] = topo[:, [0, -1]] = motor.cor('#8C9A80')
+    texs = dict(topo=topo, beira=cor_lisa('#B9BFA6'))
+    tris = []
+    quad(tris, [V3(-27, 2, -45), V3(27, 2, -45), V3(27, 2, 45), V3(-27, 2, 45)], 'topo', (0, -500, 0))
+    tabua(tris, (0, 0, 0), (54, 4, 90), 'beira', 'frente')
+    feira.salvar_parado(feira.quadro_fixo(48, 50, feira.CameraReta(inclinacao=38, escala=.84), tris, texs, (0, 0, 0), (24, 24)), os.path.join(SAIDA, 'carta-deitada.webp'))
+
+
+def gerar_corpo(nome):
+    """O retrato do rival sem os braços, que no duelo são peças à parte."""
+    r = feira.preparar_rival(nome)
+    cfg, d = r['cfg'], r['desenhos']
+    exprs = ['pensando', 'comemorando', 'frustrado']
+    for e in exprs:
+        d[e]['braco'] = []
+    if nome == 'dona-cida':
+        d['pensando']['lapis'] = []                       # está na mão dela
+        # "olhar": a Dona Cida ganhou e espia você por cima dos óculos, com um meio sorriso
+        olhar = dict(d['neutro'])
+        linha = lambda caminho, cor_, larg: dict(tag='path', a={'d': caminho, 'fill': 'none', 'stroke': cor_, 'stroke-width': larg}, t='')
+        olhar['cabeca'] = [e for e in olhar['cabeca'] if not e['a'].get('d', '').startswith(('M185,218', 'M162,148', 'M214,148'))]
+        olhar['cabeca'] += [linha('M162,155 Q174,149 187,154', '#8E8E8E', '5'), linha('M213,147 Q226,138 239,144', '#8E8E8E', '5'),
+                            linha('M184,216 Q204,229 220,210', '#1A1A1A', '3.5')]
+        d['olhar'] = olhar
+        r['texs']['rosto-olhar'] = feira.textura(feira.camada(feira.sem_contorno(olhar['cabeca'], feira.AREA_RIVAL), r['vb']), r['vb'], cfg['cabeca']['caixa'])
+        exprs.append('olhar')
+    for expr in exprs:
+        cam = feira.camera(160, 160, r['vb'], feira.ORIGEM_RIVAL, margem=0.95)
+        quadros = []
+        for i in range(feira.N_RIVAL):
+            tris, efeitos = feira.cena_rival(r, expr, i / feira.N_RIVAL)
+            quadros.append(feira.desenhar(tris, cam, r['texs'] | {'obj': r['texs']}, efeitos))
+        feira.salvar(quadros, os.path.join(SAIDA, f'{nome}-{expr}.webp'), feira.ATRASO_RIVAL)
+
+
+def gerar_dedo():
+    """A mão com a luva de feira apontando: é o "mouse" na hora de escolher e mostra onde tocar na primeira rodada."""
+    texs = dict(pele=mancha('#F28C28', 80, .05), dobra=mancha('#DE7A1C', 84, .05), punho=mancha('#FFF3DC', 81, .05), manga=mancha('#2F7A2B', 83, .07))
+    tris = []
+    elipsoide(tris, (0, 0, 0), (33, 34, 15), parado, obj('pele'), lambda p: (abs(p[0]) % 60, abs(p[1]) % 60), sub=1)
+    a, b = V3(-20, 18, 4), V3(-24, 88, 6)                                         # o indicador
+    tubo(tris, [(a, 11.5), ((a + b) / 2, 11), (b, 9)], obj('pele'), n=7)
+    elipsoide(tris, b, (9.2, 10, 8.6), parado, obj('pele'), meio_uv, sub=1)
+    for x, y in ((-1, 27), (15, 24), (28, 15)):                                   # os outros, dobrados
+        elipsoide(tris, (x, y, 12), (9.5, 12, 11), parado, obj('dobra'), meio_uv, sub=1)
+    tubo(tris, [(V3(28, -14, 10), 10), (V3(14, 2, 21), 9.5), (V3(-6, 6, 23), 8)], obj('pele'), n=6)
+    elipsoide(tris, (-7, 6, 23), (8.4, 8, 8), parado, obj('pele'), meio_uv, sub=0)
+    tubo(tris, [(V3(0, -24, 0), 25), (V3(0, -42, 0), 27)], obj('punho'), n=8)
+    tubo(tris, [(V3(0, -40, 0), 23), (V3(0, -92, 0), 27)], obj('manga'), n=8)
+    cam = feira.escala_da_camera(motor.Camera(guinada=-10, inclinacao=8))
+    feira.salvar_parado(feira.quadro_fixo(90, 210, cam, tris, texs, (0, 0, 0), (45, 104)), os.path.join(SAIDA, 'mao-aponta.webp'))
+
+
+def gerar_lousa():
+    """A lousa da feira, onde ficam as informações: moldura de madeira e o quadro com restos de giz. O CSS estica
+    (border-image): os 14 px da beira são a moldura."""
+    texs = dict(quadro=mancha('#23463A', 120, .05, 8), moldura=feira.textura_madeira('#B07240', 121, veios=4, nos=False))
+    L, A = 120.0, 90.0
+    tris = []
+    quad(tris, [V3(-L / 2, A / 2, 0), V3(L / 2, A / 2, 0), V3(L / 2, -A / 2, 0), V3(-L / 2, -A / 2, 0)], 'quadro', (0, 0, -50))
+    for s in (-1, 1):
+        tabua(tris, (0, s * (A / 2 - 6), 4), (L, 12, 8), 'moldura', 'frente cima lados fundo')
+        tabua(tris, (s * (L / 2 - 6), 0, 3), (12, A - 22, 7), 'moldura', 'frente lados')
+    q = feira.quadro_fixo(120, 90, feira.CameraReta(inclinacao=0), tris, texs, (0, 0, 0), (60, 45))
+    q[..., 3] = 255
+    feira.salvar_parado(q, os.path.join(SAIDA, 'lousa.webp'))
 
 
 def gerar_vassoura():
@@ -351,6 +521,16 @@ def gerar_poderes():
                 raio=mancha('#FFD43B', 102, .04), raio2=cor_lisa('#D98A12'), fogo=mancha('#F0541E', 103, .06), fogo2=cor_lisa('#A92A10'),
                 fogo3=mancha('#FFC93C', 104, .06), estrela=mancha('#FFD84A', 105, .05), estrela2=cor_lisa('#C98410'))
     cam = lambda g: feira.escala_da_camera(motor.Camera(guinada=g, inclinacao=8))
+    # a coroa da Super PANC
+    tris = []
+    texs |= dict(veludo=cor_lisa('#D93A2B'), azul=cor_lisa('#3DAFC6'))
+    extrudar(tris, [(-44, -34), (-54, 26), (-27, 0), (0, 42), (27, 0), (54, 26), (44, -34)], -10, 10, 'estrela', 'estrela2')
+    tabua(tris, (0, -33, 0), (94, 15, 28), 'estrela2', 'frente cima lados')
+    for x, y, t in ((-54, 30, 'veludo'), (0, 47, 'veludo'), (54, 30, 'veludo')):
+        elipsoide(tris, (x, y, 0), (8, 8, 8), parado, obj(t), meio_uv, sub=1)
+    for x, t in ((-28, 'azul'), (0, 'veludo'), (28, 'azul')):
+        elipsoide(tris, (x, -33, 14), (6, 6, 4), parado, obj(t), meio_uv, sub=0)
+    feira.salvar_parado(feira.quadro_fixo(128, 112, cam(-14), tris, texs, (0, 0, 0), (64, 60)), os.path.join(SAIDA, 'coroa.webp'))
     tris = []
     tubo(tris, [(V3(-46, -26, 0), 19), (V3(-18, -30, 0), 21), (V3(22, -28, 0), 17)], obj('pele'), n=7)
     elipsoide(tris, (-12, -8, 2), (27, 23, 21), parado, obj('pele'), meio_uv, sub=1)                       # o muque
@@ -370,7 +550,9 @@ def gerar_poderes():
         feira.salvar_parado(feira.quadro_fixo(128, 128, cam(-22), tris, texs, (0, 0, 0), (64, 64)), os.path.join(SAIDA, f'{nome}.webp'))
 
 
-TRABALHOS = dict(fundo=gerar_fundo, banca=gerar_banca, balanca=gerar_balanca, maos=gerar_maos, vassoura=gerar_vassoura, poderes=gerar_poderes)
+TRABALHOS = {'fundo': gerar_fundo, 'banca': gerar_banca, 'balanca': gerar_balanca, 'maos': gerar_maos, 'dedo': gerar_dedo, 'lousa': gerar_lousa,
+             'vassoura': gerar_vassoura, 'poderes': gerar_poderes, 'bracos': gerar_bracos, 'carta-mao': gerar_carta_da_mao,
+             'seu-ze': lambda: gerar_corpo('seu-ze'), 'dona-cida': lambda: gerar_corpo('dona-cida')}
 
 
 def trabalhar(nome):

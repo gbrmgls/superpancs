@@ -19,9 +19,16 @@
   <div id="camera" class="camera" aria-hidden="true">
     <div class="fundo"></div>
     <div class="tarde"></div>
-    <img id="rival" class="rival" src="img/rivais/seu-ze-neutro.webp" alt="">
+    <!-- O rival: o corpo e, presos nele, a carta que ele segura e os braços (o JS os desenha) -->
+    <div id="rival" class="rival">
+      <img id="rival-corpo" decoding="sync" src="img/rivais/seu-ze-neutro.webp" alt="">
+      <div id="rival-tras" class="membros"><div id="segurada" class="segurada"><img id="segurada-carta" src="img/duelo/carta-mao.webp" decoding="sync" alt=""></div></div>
+    </div>
     <div class="banca"></div>
     <div class="radio"><img id="radio" src="img/feira/radio-ligado.webp" alt=""></div>
+    <!-- Os montes ficam deitados na banca: o do rival ao lado dele, o seu do seu lado (o JS empilha as cartas) -->
+    <div id="monte-computador" class="monte monte-computador" hidden><div class="monte-cartas"></div><b>16</b></div>
+    <div id="monte-jogador" class="monte monte-jogador" hidden><div class="monte-cartas"></div><b>16</b></div>
     <div id="cesta" class="cesta" hidden><img src="img/feira/cesta-fundo.webp" alt=""><span class="cesta-cartas"></span><img src="img/feira/cesta-frente.webp" alt=""></div>
     <div id="raios" class="raios"></div>
     <!-- A balança em duas camadas: os mascotes ficam em pé nos pratos, entre as correntes (atrás) e a beira (na frente) -->
@@ -41,22 +48,71 @@
     <div id="bandeirinhas" class="bandeirinhas"></div>
   </div>
 
-  <div id="monte-jogador" class="monte monte-jogador" aria-hidden="true" hidden><i></i><i></i><i></i><b>16</b></div>
-  <div id="monte-computador" class="monte monte-computador" aria-hidden="true" hidden><i></i><i></i><i></i><b>16</b></div>
-  <div id="estrelas" class="palpites" aria-hidden="true" hidden><img src="img/duelo/estrela.webp" alt=""><b>0</b></div>
   <div id="cartas"></div>
+  <!-- O mesmo lugar do rival, por cima das cartas: para onde vai o braço dele quando alcança a mesa -->
+  <div id="rival-alcance-camera" class="alcance" aria-hidden="true"><div id="rival-frente" class="rival"><div id="rival-alcance" class="membros"></div></div></div>
   <img id="mao" class="mao" src="img/duelo/mao-jogador.webp" alt="" hidden>
   <button id="bafo" class="bafo" type="button" aria-label="Bater bafo: ganhar as cartas" hidden></button>
-  <button id="som" class="som" type="button" aria-pressed="true" aria-label="Som"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="som-ondas" d="M16 8.5q2.6 3.5 0 7M18.6 6q4.6 6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="som-x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <img id="dedo" class="dedo" src="img/duelo/mao-aponta.webp" alt="" aria-hidden="true" hidden>
+  <!-- A lousa do bafo: por que a carta ganhou (e o "?" abre a ficha dela) -->
+  <div id="lousa" class="lousa lousa-porque" hidden><p id="lousa-texto"></p><button id="lousa-quem" class="quem" type="button">?</button></div>
+
+  <div class="cantos">
+    <button id="som" class="canto som" type="button" aria-pressed="true" aria-label="Som"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="som-ondas" d="M16 8.5q2.6 3.5 0 7M18.6 6q4.6 6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="som-x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button id="abrir-regras" class="canto regras-botao" type="button">Regras</button>
+  </div>
 
   <div id="abertura" class="abertura">
     <h1 class="placa-nome">Super PANCs</h1>
-    <button id="jogar" class="cartaz cartaz-botao" type="button">Jogar!</button>
+    <div class="abertura-botoes">
+      <button id="jogar" class="cartaz cartaz-botao" type="button">Jogar!</button>
+      <button id="abrir-album" class="cartaz cartaz-menor azul" type="button">Álbum <b id="album-contagem">0/32</b></button>
+    </div>
+  </div>
+  <!-- Quem escolhe o rival escolhe a dificuldade -->
+  <div id="rivais" class="rivais" hidden>
+    <h2 class="placa-nome placa-menor">Escolha o rival!</h2>
+    <button class="rival-opcao" type="button" data-rival="seu-ze"><img src="img/rivais/seu-ze-neutro.webp" alt=""><span class="cartaz">Seu Zé<small>Fácil</small></span></button>
+    <button class="rival-opcao" type="button" data-rival="dona-cida"><img src="img/rivais/dona-cida-neutro.webp" alt=""><span class="cartaz">Dona Cida<small>Difícil</small></span></button>
+    <div class="modos" role="group" aria-label="Tamanho da partida">
+      <button type="button" data-modo="rapido" aria-pressed="true">10 rodadas</button>
+      <button type="button" data-modo="classico" aria-pressed="false">Até levar todas</button>
+    </div>
   </div>
   <div id="fim" class="fim" hidden>
     <p id="fim-titulo" class="placa-nome"></p>
-    <button id="de-novo" class="cartaz cartaz-botao" type="button">De novo!</button>
+    <div class="abertura-botoes">
+      <button id="de-novo" class="cartaz cartaz-botao" type="button">De novo!</button>
+      <button id="voltar" class="cartaz cartaz-menor azul" type="button">Início</button>
+    </div>
   </div>
+
+  <dialog id="ficha" class="lousa painel" aria-labelledby="ficha-titulo">
+    <div class="ficha-lado"><img id="ficha-mascote" alt=""><h2 id="ficha-titulo"></h2><p id="ficha-tipo" class="ficha-tipo"></p></div>
+    <div class="ficha-texto">
+      <div class="abas" role="group" aria-label="O que ver"><button id="aba-planta" type="button">A planta</button><button id="aba-esporte" type="button">O esporte</button></div>
+      <div id="ficha-corpo"></div>
+    </div>
+    <button class="cartaz fechar" type="button">Fechar</button>
+  </dialog>
+  <dialog id="regras" class="lousa painel painel-regras" aria-labelledby="regras-titulo">
+    <h2 id="regras-titulo">Como jogar</h2>
+    <ul>
+      <li><img src="img/duelo/mao-aponta.webp" alt=""><span>Na sua vez, toque no número mais forte da sua carta.</span></li>
+      <li><img src="img/duelo/estrela.webp" alt=""><span>As estrelas ajudam: 1 é baixo, 2 é médio e 3 é alto.</span></li>
+      <li><img src="img/duelo/balanca-corpo.webp" alt=""><span>A balança compara os dois. Quem tem mais, ganha!</span></li>
+      <li><img src="img/duelo/mao-jogador.webp" class="mao-da-regra" alt=""><span>Quem ganha bate bafo, leva as cartas e escolhe na próxima.</span></li>
+      <li><img src="img/feira/cesta-frente.webp" alt=""><span>Empatou? As cartas vão para a cesta, e quem ganhar a próxima leva tudo.</span></li>
+      <li><img src="img/duelo/coroa.webp" alt=""><span>A Super PANC vence qualquer hortaliça comum. Contra outra PANC, vale o número.</span></li>
+    </ul>
+    <button class="cartaz fechar" type="button">Fechar</button>
+  </dialog>
+  <dialog id="album" class="lousa painel painel-album" aria-labelledby="album-titulo">
+    <h2 id="album-titulo">Álbum</h2>
+    <p id="album-dica"></p>
+    <div id="album-grade" class="album-grade"></div>
+    <button class="cartaz fechar" type="button">Fechar</button>
+  </dialog>
   <p id="aviso" class="so-leitor" aria-live="polite"></p>
 </main>
 <script src="js/cartas.js"></script>
@@ -65,6 +121,8 @@
 <script src="js/ia.js"></script>
 <script src="js/falas-dados.js"></script>
 <script src="js/falas.js"></script>
+<script src="js/album.js"></script>
+<script src="js/informacoes.js"></script>
 <script src="js/sons.js"></script>
 <script src="js/musica.js"></script>
 <script src="js/prototipo.js"></script>

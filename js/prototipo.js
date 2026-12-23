@@ -2,9 +2,10 @@
 // As regras são as do jogo (jogo.js, ia.js, cartas.js); aqui fica só a tela, sem bibliotecas: animações com a Web
 // Animations API do navegador e partículas num canvas de baixa resolução, para combinar com o 3D dos mascotes.
 //
-// Uma rodada: as cartas chegam → a escolha (na sua vez) ou o palpite (na vez do rival) → a carta bate na banca e o
-// rival aparece → a balança pesa os dois valores → o poder do atributo e o golpe → o bafo leva as cartas.
-// Regra dos efeitos: todos informam alguma coisa (quanto maior a diferença, maior o golpe).
+// Uma rodada: a sua carta chega → a escolha (na sua vez) ou o cartaz do rival (na vez dele) → a sua carta bate na banca, o
+// rival joga a dele e o mascote salta de dentro dela → a balança pesa os dois valores → o poder do atributo e o golpe → a lousa diz por quê e o bafo leva as
+// cartas. Regras da tela: todo efeito informa alguma coisa (quanto maior a diferença, maior o golpe); cada informação
+// aparece sozinha e só quando o jogo está parado, esperando a criança; cartaz é ação e lousa é informação.
 
 const $ = id => document.getElementById(id);
 const palco = $('palco'), camera = $('camera');
@@ -23,10 +24,19 @@ const PODERES = {
   carboidrato: { imagem: 'raio',     frase: 'Carboidrato dá',   grito: 'Energia!' },
   fibras:      { imagem: 'vassoura', frase: 'Fibra faz',        grito: 'Faxina!' },
   calorias:    { imagem: 'chama',    frase: 'Gastar calorias é', grito: 'Suadeira!' },
-  super:       { imagem: 'estrela',  frase: 'Super PANC',       grito: 'Venceu!' },
+  super:       { imagem: 'coroa',    frase: 'Super PANC',       grito: 'Venceu!' },
 };
 const imagemDoPoder = chave => `img/duelo/${PODERES[chave].imagem}.webp`;
 const nomeCurto = atributo => atributo.nome.split(' ')[0];
+const estrelasDe = n => `<i class="estrelas" style="--n:${n}"></i>`;
+
+// A dificuldade é quem está do outro lado da banca
+const RIVAIS = {
+  'seu-ze':    { id: 'seu-ze', nome: 'Seu Zé', ele: 'ele', dificuldade: 'facil', vitoria: 'comemorando' },
+  'dona-cida': { id: 'dona-cida', nome: 'Dona Cida', ele: 'ela', dificuldade: 'dificil', vitoria: 'olhar' },
+};
+let oponente = RIVAIS['seu-ze'];
+let modo = 'rapido';
 
 // ---------- medidas ----------
 
@@ -48,23 +58,36 @@ function medir() {
   const b = braco / 144, eixo = lona + bandeira * 0.8 + 30 * b;
   const curso = braco * 0.3;                               // quanto cada prato sobe ou desce
   Object.assign(M, {
-    W, H, emPe, lona, bandeira, px, chao, margem, ch, cw, mascote, b, braco, eixo, curso, banca: chao - 45 * px,
+    W, H, emPe, lona, bandeira, px, chao, rival: Math.min(W * 0.5, (chao - 45 * px - lona) * 0.82), margem, ch, cw, mascote, b, braco, eixo, curso, banca: chao - 45 * px,
     corrente: chao - curso - eixo,                         // com a balança inclinada, o prato de quem ganha toca a banca
     x: { [JOGADOR]: W / 2 - braco, [COMPUTADOR]: W / 2 + braco },
     letra: limitar(Math.min(W, H) * 0.085, 26, 70),
   });
-  const monte = limitar(H * 0.06, 25, 50);
-  const rival = Math.min(W * 0.5, (M.banca - lona) * 0.82);
+  // em cima da banca: o monte do rival no fundo, ao lado dele; o seu na frente, do seu lado; a cesta do empate no centro
+  const noFundo = M.rival * 0.23, naFrente = noFundo * 1.2, radio = mascote * 0.4;
+  M.montes = {
+    [JOGADOR]: { x: emPe ? naFrente / 2 + 8 : margem + cw + naFrente / 2 + 12, y: M.banca + 77 * px, l: naFrente },
+    [COMPUTADOR]: { x: Math.min(M.x[COMPUTADOR] + mascote * 0.38, W - noFundo / 2 - 10), y: M.banca + 40 * px, l: noFundo },
+  };
+  M.cesta = { x: W / 2, y: M.banca + 58 * px, l: mascote * 0.5 };
+  M.cesta.a = M.cesta.l * 184 / 190;
+  const opcao = Math.min(W * 0.44, (M.banca - lona - bandeira) * 0.82); // os dois rivais, na hora de escolher
+  // a lousa do bafo: no canto de baixo, ao lado das cartas; em pé, entre a banca e as cartas
+  const lousaL = emPe ? Math.min(W - 24, 620) : W / 2 - margem - cw * 0.34 - 18;
+  M.lousaLetra = limitar(emPe ? W * 0.05 : lousaL * 0.054, 14, 34);
   const vars = {
     '--px': px, '--banca': `${M.banca}px`, '--chao': `${chao}px`, '--lona-h': `${lona}px`, '--bandeira': `${bandeira}px`,
     '--mascote': `${mascote}px`, '--x-jogador': `${M.x[JOGADOR]}px`, '--x-computador': `${M.x[COMPUTADOR]}px`,
-    '--rival': `${rival}px`, '--rival-x': `${W / 2}px`, '--radio': `${mascote * 0.4}px`, '--corrente': `${M.corrente}px`,
-    '--radio-x': `${emPe ? margem + mascote * 0.25 : lateral + mascote * 0.22}px`, '--radio-y': `${lona + (emPe ? monte * 1.9 : bandeira * 0.3)}px`,
-    '--cw': `${cw}px`, '--monte': `${monte}px`, '--letra': `${M.letra}px`,
-    '--som-x': `${lateral + 34}px`, '--mao': `${Math.min(W * 0.5, H * 0.42)}px`,
+    '--rival': `${M.rival}px`, '--retrato': M.rival / 160, '--rival-x': `${W / 2}px`, '--radio': `${radio}px`, '--corrente': `${M.corrente}px`,
+    '--radio-x': `${lateral + radio * (emPe ? 0.62 : 0.8)}px`, '--radio-y': `${M.banca + 22 * px}px`, '--cesta-l': `${M.cesta.l}px`, '--cesta-y': `${M.cesta.y}px`,
+    '--cw': `${cw}px`, '--letra': `${M.letra}px`,
+    '--rival-opcao': `${opcao}px`, '--rival-longe': `${emPe ? W * 0.25 : Math.max(opcao * 0.62, W * 0.16)}px`,
+    '--lousa-l': `${lousaL}px`, '--lousa-x': `${emPe ? (W - lousaL) / 2 : margem}px`, '--lousa-y': `${emPe ? chao + M.letra * 0.7 : H - margem}px`,
+    '--lousa-sobe': emPe ? '0' : '-100%', '--lousa-letra': `${M.lousaLetra}px`, '--mao': `${Math.min(W * 0.5, H * 0.42)}px`,
   };
   for (const [nome, valor] of Object.entries(vars)) palco.style.setProperty(nome, valor);
   palco.classList.toggle('em-pe', emPe);
+  for (const lado of LADOS) for (const [nome, valor] of Object.entries(M.montes[lado])) $(`monte-${lado}`).style.setProperty(`--${nome}`, `${valor}px`);
   for (const parte of [$('balanca'), $('balanca-frente')]) { parte.style.setProperty('--b', b); parte.style.top = `${eixo}px`; }
   Efeitos.medir();
   for (const lado of LADOS) if (cartas[lado]) cartas[lado].el.style.transform = transformar(poseDaCarta(lado, cartas[lado].momento));
@@ -74,15 +97,17 @@ function medir() {
 function poseDaCarta(lado, momento) {
   const { W, H, emPe, margem, ch, cw, chao } = M;
   const meu = lado === JOGADOR;
-  const monte = $(`monte-${lado}`).getBoundingClientRect();
-  if (momento === 'monte') return { x: monte.x + monte.width / 2, y: monte.y + monte.height / 2, s: monte.width / cw, r: meu ? -9 : 9 };
-  if (momento === 'pilha') return { x: W / 2 + (meu ? -8 : 8), y: emPe ? chao + 34 + ch * 0.45 : H - ch * 0.36, s: emPe ? 0.7 : 0.56, r: meu ? -7 : 6 };
+  if (momento === 'monte') return { ...topoDoMonte(lado), s: M.montes[lado].l / cw, r: 0, v: 0.62 }; // (deitada na banca)
+  if (momento === 'pilha') return { x: W / 2 + (meu ? -8 : 8), y: emPe ? Math.min(H - ch * 0.36, chao + M.letra + M.lousaLetra * 6.4 + ch * 0.3) : H - ch * 0.3, s: emPe ? 0.6 : 0.56, r: meu ? -7 : 6 };
   const topo = chao + (momento === 'escolha' ? 30 : M.letra * 2.1); // (em pé: as cartas ficam embaixo da banca)
   const s = momento === 'escolha' ? (meu ? 1 : emPe ? 0.5 : 0.7) : emPe ? Math.min(1, (W / 2 - 18) / cw, (H - topo - 12) / ch) : 0.82;
-  const x = emPe && momento !== 'escolha' ? W * 0.25 : margem + cw * s / 2;
-  return { x: meu ? x : W - x, y: emPe ? topo + ch * s / 2 : H - margem - ch * s / 2, s, r: meu ? -1.2 : 1.2 };
+  const x = !emPe ? margem + cw * s / 2 : momento === 'escolha' ? W / 2 : W * 0.25; // (em pé, na escolha só há a sua carta)
+  const r = (momento === 'duelo' ? cartas[lado]?.torto : null) ?? (meu ? -1.2 : 1.2); // (a carta pode ter caído torta)
+  const a = Math.abs(r) * Math.PI / 180, sobraX = (Math.cos(a) * cw + Math.sin(a) * ch - cw) * s / 2, sobraY = (Math.cos(a) * ch + Math.sin(a) * cw - ch) * s / 2;
+  const dentro = emPe ? 0 : Math.max(0, sobraX * 0.8 - margem); // torta, a carta ocupa mais: vem para dentro da tela
+  return { x: meu ? x + dentro : W - x - dentro, y: emPe ? topo + ch * s / 2 : H - margem - ch * s / 2 - sobraY * 0.7, s, r };
 }
-const transformar = ({ x, y, s, r }) => `translate(${x - M.cw / 2}px, ${y - M.ch / 2}px) rotate(${r}deg) scale(${s})`;
+const transformar = ({ x, y, s, r, v = 1 }) => `translate(${x - M.cw / 2}px, ${y - M.ch / 2}px) rotate(${r}deg) scale(${s}, ${s * v})`;
 
 // ---------- animação ----------
 
@@ -103,7 +128,7 @@ function focar(x, y, z, ms = 300, easing = 'cubic-bezier(.2, .8, .3, 1)') {
 }
 const abrirCamera = (ms = 350) => focar(M.W / 2, M.H / 2, 1, ms);
 
-function tremer(forca) { // 0 a 1
+function tremer(forca) { // 0 a 1 (o braço do rival, que está fora da câmera, treme junto)
   if (calmo) return;
   const base = doFoco({ ...foco, z: Math.max(foco.z, 1.04) });
   const n = 7 + Math.round(forca * 6), quadros = [];
@@ -111,7 +136,7 @@ function tremer(forca) { // 0 a 1
     const f = (4 + 20 * forca) * (1 - i / n);
     quadros.push({ transform: i === n ? doFoco(foco) : `translate(${entre(-f, f)}px, ${entre(-f, f)}px) ${base}` });
   }
-  camera.animate(quadros, { duration: (220 + 330 * forca) / ritmo });
+  for (const el of [camera, $('rival-alcance-camera')]) el.animate(quadros, { duration: (220 + 330 * forca) / ritmo });
 }
 
 // ---------- partículas ----------
@@ -255,6 +280,9 @@ const Barulho = (() => {
       chiado(2600, 180, 0.12 + 0.4 * forca, { tipo: 'lowpass', volume: 0.25 + 0.35 * forca });
     },
     caindo: () => tom(1300, 260, 0.55, { tipo: 'sine', volume: 0.1 }),
+    pousa() { tom(300, 180, 0.09, { tipo: 'sine', volume: 0.22 }); chiado(1600, 500, 0.07, { volume: 0.1 }); },
+    tique() { tom(1250, 1150, 0.06, { tipo: 'sine', volume: 0.16 }); },
+    sino() { tom(1568, 1560, 0.7, { tipo: 'sine', volume: 0.16 }); tom(2349, 2340, 0.5, { tipo: 'sine', volume: 0.07, quando: 0.02 }); },
     tapa() { chiado(3800, 700, 0.1, { volume: 0.7, q: 0.5 }); tom(170, 55, 0.16, { tipo: 'sine', volume: 0.45 }); },
   };
 })();
@@ -294,7 +322,7 @@ function moverCarta(lado, momento, ms = 380, easing = 'cubic-bezier(.2, .9, .3, 
 async function baterCarta(lado) {
   const { el } = cartas[lado], p = poseDaCarta(lado, 'duelo');
   cartas[lado].momento = 'duelo';
-  await animar(el, [{ transform: transformar({ ...p, y: p.y - M.ch * 0.14, s: p.s * 1.22, r: p.r * 5 }) }], 230, 'cubic-bezier(.2, .8, .4, 1)');
+  await animar(el, [{ transform: transformar({ ...p, y: p.y - M.ch * 0.14, s: p.s * 1.22, r: p.r - 5 }) }], 230, 'cubic-bezier(.2, .8, .4, 1)');
   await animar(el, [{ transform: transformar(p) }], 100, 'cubic-bezier(.7, 0, 1, .6)');
   Barulho.impacto(0.25);
   Sons.tocar('madeira');
@@ -311,7 +339,7 @@ const atores = {}; // por lado: { el, corpo, img, carta }
 function criarAtor(lado, carta) {
   const el = document.createElement('div');
   el.className = `ator do-${lado}`;
-  el.innerHTML = '<span class="sombra"></span><div class="ator-corpo"><img class="ator-img" alt=""></div>';
+  el.innerHTML = '<span class="sombra"></span><div class="ator-corpo"><img class="ator-img" decoding="sync" alt=""></div>';
   $('atores').appendChild(el);
   const ator = { el, corpo: el.querySelector('.ator-corpo'), img: el.querySelector('img'), sombra: el.querySelector('.sombra'), carta };
   ator.img.src = carta.mascote;
@@ -339,7 +367,7 @@ async function amassar(ator, escala = 1, x = 0) { // pousou: achata e volta
 
 // O mascote salta de dentro da carta e cai na banca
 async function entrarEmCena(lado) {
-  const ator = atores[lado], c = poseDaCarta(lado, 'escolha');
+  const ator = atores[lado], c = poseDaCarta(lado, cartas[lado]?.momento ?? 'escolha');
   const de = { x: c.x - M.x[lado], y: Math.min(c.y - M.ch * c.s * 0.1, M.H) - M.chao };
   ator.el.style.zIndex = 41;
   Barulho.pulo();
@@ -350,12 +378,494 @@ async function entrarEmCena(lado) {
   await amassar(ator);
 }
 
-// ---------- Seu Zé, rádio e cartazes ----------
+// ---------- o rival: corpo, braços e a carta na mão ----------
 
-const rival = { // só o rosto e o corpo contam o que ele sente: o rival não fala
-  mudar(expressao) { $('rival').src = `img/rivais/seu-ze-${expressao}.webp`; },
-  pular(vezes = 2) { $('rival').animate([{ transform: 'none' }, { transform: 'translateY(-7%) scale(.97, 1.04)' }, { transform: 'scale(1.04, .95)' }, { transform: 'none' }], { duration: 300 / ritmo, iterations: vezes }); },
-};
+// O rival tira uma carta do monte por rodada, segura só essa e joga com os próprios braços. O corpo é um retrato sem braços; cada braço são três
+// peças (braço, antebraço e mão) presas no ombro. As medidas são em px do retrato (160 × 160), e "k" diz quanto uma junta
+// está perto da tela: o braço engrossa da manga até a mão quando ele se estica por cima da banca.
+// Ele não fala: só o rosto e os braços contam o que ele sente.
+const rival = (() => {
+  const RETRATO = 160, PECA = 0.4;                             // as peças têm 2,5 px para cada px do retrato
+  const CARTA = { l: 30, a: 50 };                              // a carta na mão dele
+  const caixas = [$('rival'), $('rival-frente')], segurada = $('segurada'), naMao = $('segurada-carta');
+  const suave = t => t * t * (3 - 2 * t), entra = t => t ** 3, sai = t => 1 - (1 - t) ** 3;
+  const mistura = (a, b, t) => a + (b - a) * t;
+  const rodar = (x, y, graus) => { const a = graus * Math.PI / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
+  const PIVO = [79, 154]; // o pé da carta que ele segura
+  const CONTATO = { segura: [0, 13], lapis: [0, 13], aberta: [0, 13], aponta: [5.5, 28] }; // do pulso até o ponto que encosta nas coisas
+  const DESCANSO = {
+    e: { m: [58, 148], c: [23, 148], mao: 'segura' },
+    d: { m: [99, 148], c: [136, 148], mao: 'segura' },
+  };
+  let vez = 0, rodandoBracos = false, dono = 'e', torta = 0, levaCesta = false, ultimoTorto = 0;
+
+  // do retrato para a tela (o corpo se inclina e anda de lado quando ele joga)
+  function matriz() {
+    const R = M.rival;
+    return new DOMMatrix().translate(M.W / 2, M.banca + 8).multiply(new DOMMatrix(getComputedStyle(caixas[1]).transform)).translate(-R / 2, -R).scale(R / RETRATO);
+  }
+  const naTela = ([x, y], mat = matriz()) => { const p = mat.transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; };
+  const noRetrato = ([x, y], mat = matriz()) => naTela([x, y], mat.inverse());
+
+  // ---- braços ----
+
+  // Estica uma peça de A até B, com a largura "a" em A e "b" em B (um trapézio: é a perspectiva do braço que se aproxima)
+  function esticar(el, [ax, ay], [bx, by], a, b, larg, alt) {
+    const L = Math.max(1, Math.hypot(bx - ax, by - ay)), g = (a / b - 1) / alt, c = L * (1 + g * alt) / alt;
+    el.style.transform = `translate(${ax}px, ${ay}px) rotate(${Math.atan2(by - ay, bx - ax) * 180 / Math.PI - 90}deg) matrix3d(${a * PECA},0,0,0, 0,${c},0,${g}, 0,0,1,0, 0,0,0,1) translateX(${-larg / 2}px)`;
+  }
+
+  function criarBraco(lado) {
+    const s = lado === 'd' ? 1 : -1, ombro = [78 + s * 43, 122];
+    const el = document.createElement('div'), p = {};
+    for (const peca of ['ombro', 'braco', 'cotovelo', 'antebraco', 'carta', 'mao']) {
+      p[peca] = new Image();
+      p[peca].alt = '';
+      p[peca].decoding = 'sync'; // (sem isso, a imagem pode piscar quando muda de tamanho)
+      p[peca].className = `peca peca-${peca}`;
+      el.appendChild(p[peca]);
+    }
+    p.carta.src = 'img/duelo/carta-mao.webp';
+    p.carta.hidden = true;
+    $('rival-tras').appendChild(el);
+    const b = { lado, el, p, ombro, k: 1, kc: 1, g: 0, rc: 0, deita: 1, ...DESCANSO[lado], mov: null, espelho: s < 0, leva: null, frente: false };
+
+    // o cotovelo, quando a pose não diz onde ele fica: para cima e para fora
+    function cotovelo([x, y]) {
+      const dx = x - ombro[0], dy = y - ombro[1], d = Math.hypot(dx, dy) || 1;
+      let n = [-dy / d, dx / d];
+      if (n[0] * s * 0.6 - n[1] * 0.8 < 0) n = [-n[0], -n[1]];
+      return [ombro[0] + dx * 0.46 + n[0] * d * 0.17, ombro[1] + dy * 0.46 + n[1] * d * 0.17];
+    }
+    b.trocarMao = (mao, espelho = s < 0) => {
+      b.mao = mao;
+      b.espelho = espelho;
+      p.mao.src = `img/duelo/${oponente.id}-mao-${mao}.webp`;
+    };
+    b.vestir = () => {
+      p.ombro.src = p.cotovelo.src = `img/duelo/${oponente.id}-junta.webp`;
+      p.braco.src = `img/duelo/${oponente.id}-braco.webp`;
+      p.antebraco.src = `img/duelo/${oponente.id}-antebraco.webp`;
+      b.trocarMao('segura');
+    };
+    // o ponto da mão que encosta (os dedos que seguram, a palma ou a ponta do dedo), com o pulso em m
+    const contato = (m, c, g, k) => {
+      const [x, y] = CONTATO[b.mao], [dx, dy] = rodar((b.espelho ? -x : x) * k, -y * k, Math.atan2(m[1] - c[1], m[0] - c[0]) * 180 / Math.PI + 90 + g);
+      return [m[0] + dx, m[1] + dy];
+    };
+    b.contato = () => contato(b.m, b.c, b.g, b.k);
+    // pulso e cotovelo de uma pose; se ela diz só o ponto a tocar, procura o pulso que leva a mão até ele
+    function resolver(v, mat) {
+      const toca = v.tela ? noRetrato(v.tela, mat) : v.toca;
+      if (!toca) return [v.m, v.c ?? cotovelo(v.m)];
+      let m = toca, c = v.c ?? cotovelo(m);
+      for (let i = 0; i < 14; i++) { // (aos poucos: de uma vez, a mão fica indo e voltando quando o ponto está perto do ombro)
+        const [x, y] = contato(m, c, v.g, v.k);
+        m = [m[0] + (toca[0] - x) * 0.6, m[1] + (toca[1] - y) * 0.6];
+        c = v.c ?? cotovelo(m);
+      }
+      return [m, c];
+    }
+    // Leva a mão até uma pose. O lugar é o pulso no retrato ("m"), o ponto a tocar no retrato ("toca") ou na tela ("tela");
+    // "g" gira a mão, "rc" gira a carta que ela segura e "deita" (0,62) põe a carta deitada na banca
+    b.mover = (pose, ms, curva = suave, arco = 0) => {
+      b.mov?.pronto();
+      if (pose.mao) b.trocarMao(pose.mao, pose.espelho);
+      return new Promise(pronto => {
+        b.mov = { de: { m: b.m, c: b.c, k: b.k, kc: b.kc, g: b.g, rc: b.rc, deita: b.deita }, para: { k: 1, kc: 1, g: 0, rc: 0, deita: 1, ...pose }, t0: performance.now(), ms: ms / ritmo, curva, arco, pronto };
+        acordar();
+      });
+    };
+    b.passo = (agora, mat) => {
+      const v = b.mov;
+      if (v) {
+        const t = limitar((agora - v.t0) / v.ms, 0, 1), f = v.curva(t), [alvo, c] = resolver(v.para, mat);
+        b.m = [mistura(v.de.m[0], alvo[0], f), mistura(v.de.m[1], alvo[1], f) - v.arco * Math.sin(Math.PI * t)];
+        b.c = [mistura(v.de.c[0], c[0], f), mistura(v.de.c[1], c[1], f)];
+        for (const n of ['k', 'kc', 'g', 'rc', 'deita']) b[n] = mistura(v.de[n], v.para[n], f);
+        b.leva?.(f, mat);
+        if (t === 1 && !v.chegou) { v.chegou = true; v.pronto(); }
+        if (t === 1 && !v.para.tela && b.mov === v) b.mov = null; // (na mesa, a mão continua no lugar enquanto o corpo se mexe)
+      }
+      const camada = b.frente || b.k > 1.25 || b.leva ? $('rival-alcance') : $('rival-tras'); // por cima da banca e das cartas, ou atrás da banca
+      if (el.parentNode !== camada) camada.appendChild(el);
+      desenhar();
+    };
+    function desenhar() {
+      const bola = (img, [x, y], k, raio) => { img.style.transform = `translate(${x}px, ${y}px) scale(${k * PECA * raio}) translate(-22px, -22px)`; };
+      bola(p.ombro, ombro, 1, 1.02);
+      bola(p.cotovelo, b.c, b.kc, 0.94);
+      esticar(p.braco, ombro, b.c, 1, b.kc, 48, 100);
+      esticar(p.antebraco, b.c, b.m, b.kc, b.k, 48, 100);
+      const giro = Math.atan2(b.m[1] - b.c[1], b.m[0] - b.c[0]) * 180 / Math.PI + 90 + b.g;
+      p.mao.style.transform = `translate(${b.m[0]}px, ${b.m[1]}px) rotate(${giro}deg) scale(${b.k * PECA * (b.espelho ? -1 : 1)}, ${b.k * PECA}) translate(-38px, -72px)`;
+      if (!p.carta.hidden) { const [x, y] = b.contato(); p.carta.style.transform = `translate(${x}px, ${y}px) rotate(${b.rc}deg) scale(${b.k}, ${b.k * b.deita}) translate(${-CARTA.l / 2}px, -5px)`; }
+    }
+    b.descansar = (ms = 300) => b.mover(DESCANSO[lado], ms).then(() => { if (!b.mov) { b.frente = false; b.passo(performance.now()); } });
+    return b;
+  }
+  const bracos = { e: criarBraco('e'), d: criarBraco('d') };
+
+  function acordar() { if (!rodandoBracos) { rodandoBracos = true; requestAnimationFrame(passo); } }
+  function passo(agora) {
+    const ativos = Object.values(bracos).filter(b => b.mov), mat = ativos.some(b => b.mov.para.tela) ? matriz() : null;
+    for (const b of ativos) b.passo(agora, mat);
+    porCarta();
+    if (levaCesta) porCesta();
+    rodandoBracos = ativos.length > 0;
+    if (rodandoBracos) requestAnimationFrame(passo);
+  }
+  const inclinar = (transform, ms, curva = 'ease-in-out') => Promise.all(caixas.map(c => animar(c, [{ transform }], ms, curva)));
+
+  // ---- a carta que ele segura ----
+
+  function porCarta() { const [x, y] = [0, 1].map(i => PIVO[i] + bracos[dono].m[i] - DESCANSO[dono].m[i]); segurada.style.transform = `translate(${x}px, ${y}px)`; }
+  async function passarCarta(para) { // de uma mão para a outra, quando ela chegar
+    while (bracos[para].mov) await pausa(20);
+    dono = para;
+  }
+  function segurar(sim) { // Seu Zé segura de qualquer jeito; a Dona Cida, retinha
+    torta = oponente.id === 'seu-ze' ? entre(-9, 9) : 0;
+    naMao.style.rotate = `${torta}deg`;
+    naMao.hidden = !sim;
+  }
+  const noTopo = () => { const [dx, dy] = rodar(0, 5 - CARTA.a, torta); return { toca: [PIVO[0] + dx, PIVO[1] + dy], c: [139, 142], g: -12, rc: torta, mao: 'segura' }; }; // a mão no alto da carta
+  const abanar = (vezes, graus = 13) => animar(naMao, Array.from({ length: vezes * 2 + 1 }, (_, i) => ({ transform: i === vezes * 2 ? 'none' : `rotate(${i % 2 ? graus : -graus}deg)` })), vezes * 260, 'ease-in-out');
+
+  // Tira a carta de cima do monte, que fica na banca, ao lado dele
+  async function comprar() {
+    const meu = ++vez, b = bracos.d, { x, y } = topoDoMonte(COMPUTADOR), ze = oponente.id === 'seu-ze';
+    $('rival-corpo').src = `img/rivais/${oponente.id}-neutro.webp`;
+    bracos.e.descansar(200);
+    b.frente = true;
+    inclinar(`translateX(3%) rotate(${ze ? 4 : 2}deg)`, 260);
+    await b.mover({ tela: [x - M.montes[COMPUTADOR].l * 0.1, y - M.montes[COMPUTADOR].l * 0.4], k: 1.25, kc: 1.12, deita: 0.62, mao: 'segura' }, ze ? 240 : 320);
+    b.p.carta.hidden = false;
+    contarMontes({ [COMPUTADOR]: -1 });
+    Sons.tocar('virar');
+    segurar(false); // (já sorteia o jeito de segurar)
+    inclinar('none', 320);
+    await b.mover(noTopo(), ze ? 300 : 380, suave, 12);
+    b.p.carta.hidden = true;
+    naMao.hidden = false;
+    if (meu === vez) mudar('neutro');
+  }
+
+  // ---- o que ele sente ----
+
+  const gestos = {
+    'seu-ze': {
+      async neutro(vale) { // de vez em quando, se abana com a carta
+        while (true) {
+          await pausa(entre(2400, 4600));
+          if (!vale() || naMao.hidden) return;
+          await bracos.e.mover({ m: [52, 132], c: [20, 146] }, 260);
+          if (!vale()) return;
+          await abanar(4);
+          if (!vale()) return;
+          await bracos.e.descansar(260);
+        }
+      },
+      async pensando(vale) { // coça o queixo
+        await bracos.d.mover({ m: [101, 112], c: [130, 141], g: -14 }, 260);
+        while (vale()) await bracos.d.mover({ m: [101 + entre(-2, 2), 112 + entre(-3, 3)], c: [130, 141], g: -14 }, 130);
+      },
+      async comemorando(vale) { // os dois braços para cima
+        bracos.e.mover({ m: [16, 88], c: [10, 126], mao: 'aberta', espelho: false }, 240, sai);
+        await bracos.d.mover({ m: [140, 84], c: [146, 124], mao: 'aberta', espelho: true }, 240, sai);
+        while (vale()) {
+          bracos.e.mover({ m: [18, 94], c: [10, 128] }, 260);
+          await bracos.d.mover({ m: [142, 76], c: [147, 121] }, 260);
+          if (!vale()) return;
+          bracos.e.mover({ m: [14, 80], c: [9, 123] }, 260);
+          await bracos.d.mover({ m: [138, 90], c: [146, 126] }, 260);
+        }
+      },
+      async frustrado(vale) { // põe a mão na testa
+        await bracos.d.mover({ toca: [94, 60], c: [142, 100], mao: 'aberta', espelho: false }, 320);
+        while (vale()) { await bracos.d.mover({ toca: [91, 61], c: [141, 101] }, 380); if (vale()) await bracos.d.mover({ toca: [97, 59], c: [143, 99] }, 380); }
+      },
+    },
+    'dona-cida': {
+      async neutro(vale) { // de vez em quando, dois toques para alinhar o monte
+        while (true) {
+          await pausa(entre(2600, 5000));
+          if (!vale() || naMao.hidden || $('atores').children.length) return;
+          await alinhar(vale);
+        }
+      },
+      async pensando(vale) { // faz a conta com o lápis
+        await bracos.d.mover({ m: [108, 118], c: [134, 144], g: -8, mao: 'lapis' }, 300);
+        while (vale()) { await bracos.d.mover({ m: [107, 113], c: [134, 143], g: -16 }, 170); if (vale()) await bracos.d.mover({ m: [109, 119], c: [134, 144], g: -4 }, 170); }
+      },
+      async comemorando(vale) {
+        while (vale()) { await bracos.d.mover({ m: [138, 88], c: [145, 126], mao: 'aberta', espelho: true, g: -14 }, 300); if (vale()) await bracos.d.mover({ m: [138, 88], c: [145, 126], g: 14 }, 300); }
+      },
+      async olhar() { await bracos.d.descansar(300); },
+      async frustrado(vale) { // arruma os óculos
+        await bracos.d.mover({ m: [110, 91], c: [136, 128], mao: 'aponta', g: -22 }, 320);
+        if (vale()) await bracos.d.mover({ m: [109, 86], c: [136, 126], g: -22 }, 130);
+        await pausa(260);
+        if (vale()) await bracos.d.descansar(320);
+      },
+    },
+  };
+  async function alinhar(vale) {
+    const b = bracos.d, { x, y, } = topoDoMonte(COMPUTADOR), { l } = M.montes[COMPUTADOR], cartasDoMonte = $(`monte-${COMPUTADOR}`).firstElementChild;
+    const perto = d => ({ tela: [x - l * (0.45 + d), y - l * 0.1], k: 1.25, kc: 1.12, mao: 'aberta', espelho: false });
+    b.frente = true;
+    await b.mover(perto(0.5), 380);
+    for (let i = 0; i < 2 && vale(); i++) {
+      await b.mover(perto(0), 90, entra);
+      if (!vale()) return;
+      animar(cartasDoMonte, [{ transform: 'translateX(4%)' }, { transform: 'none' }], 140);
+      Barulho.tique();
+      await b.mover(perto(0.35), 170);
+    }
+    if (vale()) { b.trocarMao('segura'); await b.descansar(360); }
+  }
+
+  function mudar(expressao) {
+    const meu = ++vez, vale = () => meu === vez;
+    $('rival-corpo').src = expressao === 'neutro' ? `img/rivais/${oponente.id}-neutro.webp` : `img/duelo/${oponente.id}-${expressao}.webp`;
+    for (const b of Object.values(bracos)) if (calmo || expressao === 'neutro' || b.lado === 'e') b.descansar(300);
+    if (!calmo) gestos[oponente.id][expressao](vale);
+  }
+  const pular = (vezes = 2) => caixas.forEach(c => c.animate([{ transform: 'none' }, { transform: 'translateY(-7%) scale(.97, 1.04)' }, { transform: 'scale(1.04, .95)' }, { transform: 'none' }], { duration: 300 / ritmo, iterations: vezes }));
+
+  function vestir() {
+    for (const b of Object.values(bracos)) { b.vestir(); Object.assign(b, DESCANSO[b.lado], { k: 1, kc: 1, g: 0, mov: null, leva: null, frente: false }); b.p.carta.hidden = true; b.passo(0); }
+    dono = 'e';
+    levaCesta = false;
+    cestaDele.hidden = true;
+    segurar(false);
+    porCarta();
+  }
+
+  // ---- a jogada ----
+
+  const escalaNaMao = k => CARTA.l * k * M.rival / RETRATO / M.cw; // a carta de verdade do tamanho da que está na mão
+
+  async function pegar(ms) { // a outra mão pega a carta que ele segura
+    vez++; // (larga o gesto que estava fazendo)
+    const b = bracos.d;
+    bracos.e.descansar(ms);
+    await b.mover(noTopo(), ms);
+    b.frente = false;
+    naMao.hidden = true;
+    b.p.carta.hidden = false;
+    return b;
+  }
+
+  // O ângulo em que a carta do Seu Zé cai: sempre torta, para qualquer lado, e nunca parecida com a última
+  function sortearTorto() {
+    const [min, max] = M.emPe ? [4, 9] : [6, 16];
+    let g;
+    do g = entre(min, max) * (Math.random() < 0.5 ? -1 : 1); while (Math.abs(g - ultimoTorto) < 4);
+    return (ultimoTorto = g);
+  }
+
+  const jogadas = {
+    // Seu Zé arremessa: a carta voa girando, vira no ar e cai torta
+    async 'seu-ze'(carta) {
+      const b = await pegar(170);
+      inclinar('translateX(-3%) rotate(-6deg)', 260);
+      await b.mover({ m: [150, 92], c: [148, 126], k: 1.2, kc: 1.1, g: 14, rc: 46 }, 300, sai);
+      await pausa(70);
+      cartas[COMPUTADOR] = { el: criarCarta(COMPUTADOR, carta), carta, momento: 'duelo', torto: sortearTorto() };
+      const { el } = cartas[COMPUTADOR], p = poseDaCarta(COMPUTADOR, 'duelo'), o = naTela(b.ombro);
+      el.style.opacity = 0;
+      inclinar('translateX(4%) rotate(6deg) scale(1.06)', 130, 'ease-in');
+      await b.mover({ tela: [o[0] + (p.x - o[0]) * 0.36, o[1] + (p.y - o[1]) * 0.3], k: 2, kc: 1.5, rc: 70, mao: 'aberta' }, 130, entra);
+      b.p.carta.hidden = true;
+      el.style.opacity = '';
+      Barulho.vento();
+      const [x0, y0] = naTela(b.contato()), s0 = escalaNaMao(2), gira = Math.sign(p.r) * -1, n = 16;
+      const voo = Array.from({ length: n + 1 }, (_, i) => {
+        const k = i / n, alto = Math.sin(Math.PI * k);
+        return { transform: transformar({ x: mistura(x0, p.x, k), y: mistura(y0, p.y, k) - M.H * 0.16 * alto, s: mistura(s0, p.s, k) + p.s * 0.3 * alto, r: p.r + (1 - k) * 430 * gira }) };
+      });
+      pausa(140).then(() => el.classList.remove('virada'));
+      pausa(120).then(() => { b.descansar(420); b.trocarMao('segura'); inclinar('none', 380); });
+      await animar(el, voo, 430, 'linear');
+      Barulho.impacto(0.3);
+      Sons.tocar('madeira');
+      tremer(0.35);
+      Efeitos.poeira(p.x, Math.min(M.H - 12, p.y + M.ch * p.s / 2), 20, 1.4);
+      animar(el, [{ transform: transformar({ ...p, y: p.y - 12, r: p.r - gira * 5 }) }, { transform: transformar(p) }], 190); // ainda dá uma quicada
+    },
+    // Dona Cida leva a carta até o lugar e pousa, retinha. Caprichando, ainda acerta um fio com a ponta do dedo.
+    async 'dona-cida'(carta, caprichar) {
+      const b = await pegar(280);
+      cartas[COMPUTADOR] = { el: criarCarta(COMPUTADOR, carta), carta, momento: 'duelo', torto: 0 };
+      const { el } = cartas[COMPUTADOR], p = poseDaCarta(COMPUTADOR, 'duelo'), K = 2.5, s0 = escalaNaMao(1), r1 = caprichar ? 2.2 : 0;
+      const pega = (r, s, gx) => rodar(gx * M.cw * s, -0.46 * M.ch * s, r); // do meio da carta até onde os dedos seguram
+      const [px, py] = pega(r1, p.s, -0.3), rumo = p.x - naTela(b.ombro)[0], r0 = b.rc;
+      b.leva = (f, mat) => {
+        const [x, y] = naTela(b.contato(), mat), r = mistura(r0, r1, f), s = mistura(s0, p.s, f), [gx, gy] = pega(r, s, mistura(0, -0.3, f));
+        el.style.transform = transformar({ x: x - gx, y: y - gy, s, r });
+      };
+      b.leva(0, matriz()); // (a carta já nasce na mão dela)
+      b.p.carta.hidden = true;
+      inclinar(`translateX(${rumo * 0.3}px) rotate(4deg) scale(1.04)`, 620);
+      pausa(240).then(() => el.classList.remove('virada'));
+      await b.mover({ tela: [p.x + px, p.y + py], k: K, kc: 1.5, mao: 'segura' }, 680, suave, 10);
+      b.leva = null;
+      el.style.transform = transformar({ ...p, r: r1 });
+      Barulho.pousa();
+      if (caprichar) {
+        await pausa(130);
+        const canto = (r, longe) => { const [x, y] = rodar(-0.2 * M.cw * p.s, -0.47 * M.ch * p.s, r); return [p.x + x - longe, p.y + y - longe]; };
+        inclinar(`translateX(${rumo * 0.1}px) rotate(2deg)`, 260);
+        await b.mover({ tela: canto(r1, 16), k: 2.1, kc: 1.5, mao: 'aponta', espelho: false }, 260);
+        await pausa(90);
+        b.mover({ tela: canto(0, 0), k: 2.1, kc: 1.5 }, 120, entra);
+        await animar(el, [{ transform: transformar(p) }], 130, 'ease-in');
+        Barulho.tique();
+        await pausa(160);
+      }
+      b.descansar(460);
+      b.trocarMao('segura');
+      inclinar('none', 460);
+    },
+  };
+
+  // A mania da Dona Cida: se a sua carta caiu torta, ela estica o outro braço e endireita
+  async function endireitar() {
+    const b = bracos.e, { el } = cartas[JOGADOR], torta = poseDaCarta(JOGADOR, 'duelo'), K = 2.4;
+    const meu = ++vez;
+    await passarCarta('d');
+    const canto = r => { const [x, y] = rodar(0.46 * M.cw * torta.s, -0.36 * M.ch * torta.s, r); return [torta.x + x, torta.y + y]; };
+    const anda = (canto(0)[0] - naTela(b.ombro)[0]) * 0.28;
+    inclinar(`translateX(${anda}px) rotate(-4deg) scale(1.03)`, 420);
+    await b.mover({ tela: canto(torta.r), k: K, kc: 1.5, mao: 'aponta', espelho: true }, 440);
+    await pausa(140);
+    cartas[JOGADOR].torto = 0;
+    const reta = poseDaCarta(JOGADOR, 'duelo');
+    b.mover({ tela: canto(0), k: K, kc: 1.5 }, 210);
+    await animar(el, [{ transform: transformar(reta) }], 220, 'ease-in-out');
+    Barulho.tique();
+    await pausa(180);
+    inclinar('none', 420);
+    b.trocarMao('segura');
+    b.descansar(420).then(() => { dono = 'e'; if (meu === vez) mudar('neutro'); });
+  }
+
+  // ---- o bafo dele: ergue a mão, espera o toque e bate com o próprio braço ----
+
+  async function erguer() {
+    const meu = ++vez, b = bracos.d, ze = oponente.id === 'seu-ze';
+    const alto = dy => ({ m: [ze ? 145 : 139, (ze ? 82 : 96) + dy], c: [148, 124], k: 1.15, kc: 1.05, g: ze ? dy * 1.6 : dy * 2.4 });
+    await b.mover({ ...alto(0), mao: ze ? 'aberta' : 'aponta', espelho: true }, 260, sai);
+    while (meu === vez) { await b.mover(alto(-6), ze ? 240 : 420); if (meu === vez) await b.mover(alto(4), ze ? 240 : 420); }
+  }
+  async function bater(pilha) {
+    vez++;
+    const b = bracos.d, ze = oponente.id === 'seu-ze', K = ze ? 3 : 2.5, meio = [pilha.x, pilha.y];
+    if (ze) {
+      inclinar('rotate(-5deg) translateY(-3%)', 160);
+      await b.mover({ m: [152, 58], c: [152, 110], k: 1.2, kc: 1.1, g: -10 }, 170, sai);
+      inclinar('translateY(5%) scale(1.1)', 110, 'ease-in');
+      await b.mover({ tela: meio, k: K, kc: 1.8, mao: 'aberta', espelho: false }, 110, entra);
+    } else { // um toque de um dedo só
+      inclinar('translateY(3%) scale(1.06)', 420);
+      await b.mover({ tela: [pilha.x, pilha.y - M.ch * pilha.s * 0.22], k: K, kc: 1.6, mao: 'aponta', espelho: false }, 420);
+      await pausa(160);
+      await b.mover({ tela: meio, k: K, kc: 1.6 }, 90, entra);
+    }
+  }
+  function recolher() {
+    bracos.d.descansar(420);
+    bracos.d.trocarMao('segura');
+    inclinar('none', 400);
+  }
+
+  // ---- a cesta do empate: mora no chão, atrás da banca ----
+
+  const cestaDele = document.createElement('div');
+  cestaDele.className = 'cesta-na-mao';
+  cestaDele.hidden = true;
+  cestaDele.innerHTML = '<img src="img/feira/cesta-fundo.webp" decoding="sync" alt=""><img src="img/feira/cesta-frente.webp" decoding="sync" alt="">';
+  function porCesta() { // entre as duas mãos: elas dizem o lugar e o tamanho
+    const [a, b] = [bracos.e.contato(), bracos.d.contato()], camada = bracos.d.el.parentNode;
+    if (cestaDele.parentNode !== camada) camada.prepend(cestaDele);
+    cestaDele.style.transform = `translate(${(a[0] + b[0]) / 2}px, ${(a[1] + b[1]) / 2}px) scale(${(b[0] - a[0]) / 0.92 / 190}) translate(-95px, -83px)`;
+  }
+  const asDuas = (poses, ms, curva) => Promise.all(['e', 'd'].map((l, i) => bracos[l].mover(poses(i ? 1 : -1), ms, curva)));
+  const noPeito = y => s => ({ toca: [PIVO[0] + s * 27, y], c: [79 + s * 59, y + 24], mao: 'segura' });
+  const naBanca = s => ({ tela: [M.cesta.x + s * M.cesta.l * 0.46, M.cesta.y - M.cesta.a * 0.55], k: 1.45, kc: 1.2, mao: 'segura' });
+  const abaixar = ms => inclinar('translateY(70%)', ms, 'ease-in'); // some atrás da banca: só o chapéu (ou o coque) aparece
+  const naFrente = sim => Object.values(bracos).forEach(b => { b.frente = sim; b.passo(performance.now()); });
+  const mostrarCestaDele = sim => { levaCesta = sim; porCesta(); cestaDele.hidden = !sim; $('cesta').hidden = sim || $('cesta').hidden; };
+
+  async function buscarCesta() {
+    const meu = ++vez;
+    $('rival-corpo').src = `img/rivais/${oponente.id}-neutro.webp`;
+    asDuas(s => ({ m: [PIVO[0] + s * 22, 158], c: [79 + s * 52, 156] }), 200);
+    await abaixar(320);
+    Sons.tocar('cesta');
+    await Promise.all([asDuas(noPeito(119), 200), inclinar('translateY(73%) rotate(3deg)', 110).then(() => inclinar('translateY(70%) rotate(-2deg)', 110))]);
+    mostrarCestaDele(true);
+    await inclinar('none', 340, 'cubic-bezier(.2, .9, .3, 1.15)');
+    await asDuas(noPeito(112), 120);
+    naFrente(true);
+    porCesta();
+    inclinar('translateY(3%) scale(1.04)', 340);
+    await asDuas(naBanca, 340);
+    mostrarCestaDele(false);
+    $('cesta').hidden = false;
+    $('cesta').classList.add('vazia');
+    Sons.tocar('madeira');
+    animar($('cesta'), [{ transform: 'scale(1.08, .88)' }, { transform: 'none' }], 160);
+    inclinar('none', 320);
+    Promise.all(Object.values(bracos).map(b => b.descansar(320))).then(() => { if (meu === vez) mudar('neutro'); });
+  }
+  async function guardarCesta() {
+    vez++;
+    naFrente(true);
+    inclinar('translateY(3%) scale(1.04)', 320);
+    await asDuas(naBanca, 320);
+    mostrarCestaDele(true);
+    $('cesta').hidden = true;
+    Sons.tocar('cesta');
+    inclinar('none', 300);
+    await asDuas(noPeito(108), 320);
+    naFrente(false);
+    porCesta();
+    await abaixar(320);
+    Sons.tocar('madeira');
+    mostrarCestaDele(false);
+    Object.values(bracos).forEach(b => b.descansar(200));
+    await inclinar('none', 320, 'cubic-bezier(.2, .9, .3, 1.15)');
+  }
+  // Ele ganhou o que estava na cesta: a mão entra nela e sai com as cartas
+  async function tirarDaCesta(els, destino) {
+    vez++;
+    const b = bracos.d, s0 = M.cesta.l * 0.4 / M.cw;
+    b.frente = true;
+    inclinar('translateY(3%) scale(1.05)', 300);
+    await b.mover({ tela: [M.cesta.x, M.cesta.y - M.cesta.a * 0.72], k: 1.7, kc: 1.3, mao: 'segura' }, 320);
+    Sons.tocar('cesta');
+    $('cesta').classList.add('vazia');
+    b.leva = (f, mat) => {
+      const [x, y] = naTela(b.contato(), mat), s = mistura(s0, destino.s, f);
+      els.forEach((el, i) => { el.style.transform = transformar({ x: x + leque(els, i) * s, y: y + M.ch * s * 0.4, s, r: leque(els, i) * 0.12 }); });
+    };
+    b.leva(0, matriz());
+    els.forEach(el => { el.style.opacity = ''; });
+    await b.mover({ tela: [destino.x, destino.y - M.ch * destino.s * 0.4], k: 2.3, kc: 1.5 }, 460, suave, 34);
+    b.leva = null;
+    inclinar('none', 300);
+    b.descansar(320);
+  }
+
+  return {
+    mudar, pular, vestir, segurar, comprar, erguer, bater, recolher, endireitar, buscarCesta, guardarCesta, tirarDaCesta,
+    jogar: (carta, caprichar) => jogadas[oponente.id](carta, caprichar).then(() => mudar('neutro')),
+  };
+})();
+
+// ---------- rádio e cartazes ----------
 
 const falasUsadas = new Set();
 async function locutor(quem, evento, atributo) {
@@ -388,25 +898,139 @@ function cartaz(html, { x = M.W / 2, y, classe = '', ms = 0, tamanho = 1, giro =
 }
 const alturaDoCartaz = () => M.chao + M.letra * (M.emPe ? 1.7 : 2.1); // na frente da banca, sem tapar ninguém
 
-// Se a criança demorar, a mão mostra onde tocar. Devolve a função que guarda a mão.
-function chamarComMao(alvos, espera = 2600) {
-  let ativo = true;
-  (async () => {
-    await pausa(espera);
-    const mao = $('mao');
-    for (let i = 0; ativo; i++) {
-      const r = alvos[i % alvos.length].getBoundingClientRect(), x = r.x + r.width * 0.62, y = r.y + r.height * 0.6;
-      const t = s => `translate(${x}px, ${y}px) translate(-40%, 0) rotate(-14deg) scale(${s})`;
-      mao.src = 'img/duelo/mao-jogador.webp';
-      mao.style.transformOrigin = '40% 0';
-      mao.style.clipPath = 'inset(0 0 52% 0)'; // aqui, só a mão, sem o braço comprido
-      mao.hidden = false;
-      await animar(mao, [{ transform: t(0.5), opacity: 1 }, { transform: t(0.4), opacity: 1 }, { transform: t(0.5), opacity: 1 }], 620, 'ease-in-out');
-      if (ativo) await pausa(140);
+// A mão que aponta. No computador, ela é o mouse na hora de escolher. Sozinha, ela só aparece na primeira rodada:
+// passa pelos quatro atributos e mostra o toque no mais forte, até o mouse entrar na carta ou a criança tocar.
+const Dedo = (() => {
+  const el = $('dedo'), mouse = { x: 0, y: 0, tem: false };
+  let seguindo = false, demonstrando = 0;
+  const pose = (x, y, s = 1) => `translate(${x}px, ${y}px) translate(-25%, -3%) rotate(${seguindo ? -42 : -24}deg) scale(${s})`;
+  const livre = () => !document.querySelector('dialog[open]');
+
+  function atualizar() {
+    if (!seguindo) return;
+    el.hidden = !mouse.tem || !livre();
+    el.style.transform = pose(mouse.x, mouse.y);
+  }
+  function lembrar(e) { if (e.pointerType === 'mouse') Object.assign(mouse, { x: e.clientX, y: e.clientY, tem: true }); }
+  function seguir(evento) {
+    if (evento) lembrar(evento);
+    if (!mouse.tem) return; // na tela de toque não há o que seguir
+    demonstrando++;
+    el.getAnimations().forEach(a => a.cancel());
+    seguindo = true;
+    palco.classList.add('sem-mouse');
+    atualizar();
+  }
+  function guardar() {
+    seguindo = false;
+    demonstrando++;
+    el.hidden = true;
+    palco.classList.remove('sem-mouse');
+  }
+  async function demonstrar(alvos, forte) {
+    const minha = ++demonstrando, vale = () => minha === demonstrando;
+    const ponto = alvo => { const r = alvo.getBoundingClientRect(); return [r.x + r.width * 0.56, r.y + r.height * 0.55]; };
+    el.style.transform = pose(M.W / 2, M.H * 1.1);
+    while (vale()) {
+      for (const alvo of [...alvos, forte]) {
+        if (!vale()) return;
+        el.hidden = !livre();
+        await animar(el, [{ transform: pose(...ponto(alvo)) }], 420, 'ease-in-out');
+        if (vale()) await pausa(alvo === forte ? 60 : 190);
+      }
+      for (let i = 0; i < 2 && vale(); i++) { // o toque
+        await animar(el, [{ transform: pose(...ponto(forte), 0.8) }, { transform: pose(...ponto(forte)) }], 320, 'ease-in-out');
+      }
+      if (vale()) await pausa(900);
     }
-  })();
-  return () => { if (ativo) { ativo = false; $('mao').hidden = true; } };
+  }
+  addEventListener('pointermove', e => {
+    lembrar(e);
+    atualizar();
+  });
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') { mouse.tem = false; return; } // computador com tela de toque: vale o último usado
+    if (seguindo) el.animate([{ transform: pose(mouse.x, mouse.y, 0.78) }, { transform: pose(mouse.x, mouse.y) }], 160);
+  });
+  document.documentElement.addEventListener('mouseleave', () => { if (seguindo) el.hidden = true; });
+  return { seguir, guardar, demonstrar, atualizar };
+})();
+
+// ---------- explicações ----------
+
+// Cada coisa é explicada uma vez, na hora em que acontece. "Jogar!" começa com as explicações (na feira, cada partida
+// nova costuma ser de outra criança) e "De novo!", sem elas.
+let ensinando = false;
+const explicadas = new Set();
+function primeiraVez(assunto) {
+  if (!ensinando || explicadas.has(assunto)) return false;
+  explicadas.add(assunto);
+  return true;
 }
+
+// A primeira carta da aula é uma das três que têm o maior número do jogo em algum atributo: quem segue a mão ganha.
+// As três são PANCs, então nem a Super PANC vence direto. A troca não muda quantas cartas cada um tem.
+const CARTAS_DA_AULA = { Caruru: 'proteina', Pequi: 'carboidrato', 'Peixinho-da-horta': 'fibras' };
+function prepararAula(partida) {
+  const minha = partida.maos[JOGADOR], nomes = Object.keys(CARTAS_DA_AULA);
+  if (minha[0].superTrunfo) [minha[0], minha[1]] = [minha[1], minha[0]]; // (a Super PANC continua entre as que saem)
+  const nome = nomes[Math.floor(Math.random() * nomes.length)];
+  for (const mao of Object.values(partida.maos)) {
+    const i = mao.findIndex(c => c.nome === nome);
+    if (i >= 0) { [mao[i], minha[0]] = [minha[0], mao[i]]; return; }
+  }
+}
+
+// ---------- ficha, regras e álbum (na lousa) ----------
+
+const guarda = (() => { try { return window.localStorage; } catch { return null; } })();
+const CHAVE_DO_PROTOTIPO = `${CHAVE_ALBUM}:prototipo`; // separado do álbum do jogo, que é por e-mail
+const album = carregarAlbum(guarda, CHAVE_DO_PROTOTIPO);
+
+function abrirPainel(id) {
+  const painel = $(id);
+  if (!painel.open) painel.showModal();
+  painel.scrollTop = 0;
+  Dedo.atualizar();
+  Sons.tocar('virar');
+}
+for (const painel of document.querySelectorAll('dialog')) {
+  painel.querySelector('.fechar').onclick = () => painel.close();
+  painel.addEventListener('click', e => { if (e.target === painel) { const r = painel.getBoundingClientRect(); if (e.clientX < r.x || e.clientX > r.right || e.clientY < r.y || e.clientY > r.bottom) painel.close(); } });
+  painel.addEventListener('close', Dedo.atualizar);
+}
+
+function abrirFicha(carta, aba = 'planta') {
+  const f = aba === 'planta' ? fichaDaPlanta(carta) : fichaDoEsporte(carta);
+  $('ficha-mascote').src = carta.mascote;
+  $('ficha-titulo').textContent = f.titulo;
+  $('ficha-tipo').textContent = aba === 'planta' ? f.tipoNome : `o esporte ${CARTAS_FEMININAS.has(carta.nome) ? 'da' : 'do'} ${carta.nome}`;
+  $('ficha-corpo').innerHTML = `<p>${aba === 'planta' ? f.tipoTexto : f.descricao}</p>` +
+    f.linhas.map(l => `<div class="ficha-linha"><img src="${imagemDoPoder(l.chave)}" alt=""><b>${l.nome}${estrelasDe(l.estrelas)}<span class="so-leitor">, ${l.nivel}</span></b><b>${l.valor}</b><p>${l.texto}</p></div>`).join('') +
+    `<p class="sabia"><b>Você sabia?</b> ${f.curiosidade}</p>`;
+  for (const nome of ['planta', 'esporte']) {
+    $(`aba-${nome}`).setAttribute('aria-pressed', nome === aba);
+    $(`aba-${nome}`).onclick = () => abrirFicha(carta, nome);
+  }
+  abrirPainel('ficha');
+}
+
+function contarAlbum() { $('album-contagem').textContent = `${album.size}/${CARTAS.length}`; }
+function colarNoAlbum(ganhas) {
+  if (colarFigurinhas(album, ganhas.map(c => c.id)).length) salvarAlbum(guarda, album, CHAVE_DO_PROTOTIPO);
+  contarAlbum();
+}
+function abrirAlbum() {
+  $('album-dica').textContent = album.size ? 'Toque numa figurinha para conhecer a planta.' : 'Ganhe cartas no bafo para colar as figurinhas!';
+  $('album-grade').innerHTML = CARTAS.map(c => (album.has(c.id)
+    ? `<button type="button" data-id="${c.id}" aria-label="${c.nome}"><img loading="lazy" src="${c.imagem}" alt=""></button>`
+    : '<span role="img" aria-label="Figurinha que falta">?</span>')).join('');
+  abrirPainel('album');
+}
+$('album-grade').onclick = e => {
+  const b = e.target.closest('button');
+  if (b) abrirFicha(CARTAS.find(c => c.id === Number(b.dataset.id)));
+};
 
 // ---------- balança ----------
 
@@ -499,11 +1123,11 @@ const Balanca = (() => {
     if (maior !== menor) alvo = (valores[COMPUTADOR] > valores[JOGADOR] ? 1 : -1) * Math.max(GRAUS * 0.45, Math.abs(alvo));
   }
   function marcar(vencedor) { if (vencedor !== EMPATE) for (const lado of LADOS) pratos[lado][1].classList.add(vencedor === lado ? 'ganhou' : 'perdeu'); }
-  // A Super PANC vence as hortaliças comuns mesmo pesando menos: a estrela dela cai no prato e vira a balança
-  async function estrelaDaSuper(lado) {
+  // A Super PANC vence as hortaliças comuns mesmo pesando menos: a coroa dela cai no prato e vira a balança
+  async function coroaDaSuper(lado) {
     const img = new Image();
-    img.src = 'img/duelo/estrela.webp';
-    img.className = 'estrela-super';
+    img.src = imagemDoPoder('super');
+    img.className = 'coroa-super';
     pesos(lado).appendChild(img);
     Barulho.caindo();
     await pausa(380);
@@ -514,7 +1138,7 @@ const Balanca = (() => {
     tremer(0.5);
     await pausa(520);
   }
-  return { descer, subir, pesar, marcar, estrelaDaSuper };
+  return { descer, subir, pesar, marcar, coroaDaSuper };
 })();
 
 // ---------- poder e golpe ----------
@@ -706,57 +1330,133 @@ async function trombada() {
 
 // ---------- bafo ----------
 
-// Espera o tapa: um toque em qualquer lugar (ou a tecla Enter). Se ninguém tocar, bate sozinho depois de um tempo.
+// Espera o tapa: um toque em qualquer lugar (ou a tecla Enter). É a hora de ler a lousa, então só bate sozinho depois de
+// muito tempo, se ninguém estiver com uma ficha aberta.
 function esperarToque(limite) {
   return new Promise(pronto => {
-    const bafo = $('bafo');
+    const bafo = $('bafo'), desde = performance.now();
+    let timer;
     const fim = () => { clearTimeout(timer); bafo.onpointerdown = bafo.onclick = null; bafo.hidden = true; pronto(); };
-    const timer = setTimeout(fim, limite / ritmo);
+    const contar = () => { timer = setTimeout(() => (document.querySelector('dialog[open]') ? contar() : fim()), limite / ritmo); };
+    contar();
     bafo.hidden = false;
-    bafo.onpointerdown = bafo.onclick = fim;
+    bafo.onpointerdown = bafo.onclick = () => { if (performance.now() - desde > 350 / ritmo) fim(); }; // (toque repetido não pula a lousa)
     bafo.focus({ preventScroll: true });
   });
+}
+
+// A lousa diz por que a carta ganhou, numa frase (a mesma explicação do jogo, de js/explicacao.js)
+const emHTML = partes => partes.map(p => (typeof p === 'string' ? p : `<em>${p.destaque ?? p.superPanc}</em>`)).join('');
+function mostrarLousa(r) {
+  const { partes, notas } = explicarRodada(r, oponente.nome);
+  const carta = r.vencedor === JOGADOR ? r.cartaJogador : r.cartaComputador;
+  $('lousa-texto').innerHTML = emHTML(partes) + notas.map(n => `<span class="nota">${emHTML(n)}</span>`).join('');
+  $('lousa-quem').setAttribute('aria-label', `Conhecer: ${carta.nome}`);
+  $('lousa-quem').onclick = () => abrirFicha(carta);
+  $('lousa').hidden = false;
+  dizer(textoCorrido(partes));
+  animar($('lousa'), [{ transform: 'translateY(60vh) rotate(6deg)' }, { transform: 'translateY(-8px) rotate(-1.5deg)', offset: 0.75 }, { transform: 'none' }], 380);
+}
+const guardarLousa = () => animar($('lousa'), [{ transform: 'translateY(70vh) rotate(-5deg)' }], 260, 'ease-in').then(() => { $('lousa').hidden = true; });
+
+function tapa(pilha, extras, lado) {
+  Barulho.tapa();
+  tremer(0.35 + 0.1 * extras);
+  Efeitos.poeira(pilha.x, pilha.y + M.ch * pilha.s * 0.4, 26, 1.6);
+  cartaz('PÁ!', { x: pilha.x + M.letra * 2 * lado, y: pilha.y - M.letra * 1.6, ms: 420, tamanho: 1.7, giro: 9 });
+}
+
+// A sua mão vem de baixo, de fora da tela, e paira até o toque
+async function bafoDoJogador(pilha, extras) {
+  const mao = $('mao');
+  mao.style.transformOrigin = '46% 12.4%'; // a palma
+  mao.style.opacity = 1;
+  mao.hidden = false;
+  const t = (dy, s) => `translate(${pilha.x}px, ${pilha.y + dy}px) translate(-46%, -12.4%) scale(${s})`;
+  const perto = M.ch * pilha.s * 0.5, longe = perto * 1.3; // paira abaixo das cartas, para elas aparecerem
+  await animar(mao, [{ transform: t(M.H * 0.9, 1.1) }, { transform: t(perto, 1.1) }], 220);
+  const paira = mao.animate([{ transform: t(perto, 1.1) }, { transform: t(longe, 1.2) }], { duration: 420 / ritmo, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+  const novidade = primeiraVez('bafo');
+  const tirar = cartaz(novidade ? '<span><small>As cartas são suas!</small>Bata para pegar!</span>' : 'Bate!', { y: Math.max(pilha.y - M.ch * pilha.s * 0.5, M.emPe ? $('lousa').offsetTop + $('lousa').offsetHeight + M.letra * 0.8 : 0), classe: 'azul', tamanho: novidade ? 0.72 : 0.9 });
+  await esperarToque(25000);
+  tirar();
+  guardarLousa();
+  paira.cancel();
+  await animar(mao, [{ transform: t(longe, 1.3) }, { transform: t(M.ch * pilha.s * 0.1, 1) }], 80, 'cubic-bezier(.7, 0, 1, .6)');
+  tapa(pilha, extras, 1);
+  await pausa(70);
+  animar(mao, [{ transform: t(M.H * 0.9, 1.1) }], 420, 'ease-in').then(() => { mao.hidden = true; });
+}
+
+// O rival bate com o próprio braço: ergue a mão, espera o toque e desce. Seu Zé dá um tapão; Dona Cida, um toque de um dedo.
+async function bafoDoRival(pilha, extras) {
+  const { ele } = oponente;
+  rival.erguer();
+  const tirar = cartaz(primeiraVez('bafoDele') ? `<span><small>Desta vez, ${ele} leva</small>Deixa ${ele} bater!</span>` : `Deixa ${ele} bater!`,
+    { x: M.emPe ? M.W / 2 : M.W * 0.79, y: M.H - M.letra * 1.3, classe: 'azul', tamanho: 0.7 });
+  await esperarToque(25000);
+  tirar();
+  guardarLousa();
+  await rival.bater(pilha);
+  if (oponente.id === 'seu-ze') {
+    tapa(pilha, extras, -1);
+    await pausa(110);
+  } else {
+    Barulho.sino();
+    Efeitos.nova({ forma: 'onda', x: pilha.x, y: pilha.y, raio: M.ch * pilha.s * 0.6, tam: 4, vida: 0.45, cor: '#FFE14D' });
+    cartaz('Tic!', { x: pilha.x - M.letra * 2, y: pilha.y - M.letra * 1.4, ms: 420, tamanho: 1, giro: -6 });
+    await pausa(260); // por um instante, parece que não vai dar certo
+  }
+  rival.recolher();
+}
+
+// As cartas da cesta, abertas como um leque na mão de quem as tira
+const leque = (els, i) => (i - (els.length - 1) / 2) * Math.min(70, 220 / els.length);
+
+// Você ganhou o que estava na cesta: a sua mão entra nela e sai com as cartas
+async function tirarDaCesta(els, destino) {
+  const mao = $('mao'), s0 = M.cesta.l * 0.4 / M.cw, boca = M.cesta.y - M.cesta.a * 0.6, curva = 'cubic-bezier(.4, 0, .3, 1)';
+  const t = (y, s) => `translate(${M.cesta.x}px, ${y}px) translate(-46%, -12.4%) scale(${s})`;
+  const pose = (i, y, s) => transformar({ x: M.cesta.x + leque(els, i) * s, y, s, r: leque(els, i) * 0.12 });
+  mao.style.transformOrigin = '46% 12.4%';
+  mao.style.opacity = 1;
+  mao.hidden = false;
+  await animar(mao, [{ transform: t(M.H * 1.3, 1) }, { transform: t(boca, 0.7) }], 340, curva);
+  mao.src = 'img/duelo/mao-jogador-segura.webp';
+  Sons.tocar('cesta');
+  $('cesta').classList.add('vazia');
+  els.forEach((el, i) => { el.style.transform = pose(i, boca - M.ch * s0 * 0.3, s0); el.style.opacity = ''; });
+  await pausa(90);
+  const fim = destino.y + M.ch * destino.s * 0.3;
+  await Promise.all([
+    animar(mao, [{ transform: t(boca - M.cesta.a * 0.5, 0.75), offset: 0.3 }, { transform: t(fim, 1) }], 520, curva),
+    ...els.map((el, i) => animar(el, [{ transform: pose(i, boca - M.cesta.a * 0.5 - M.ch * s0 * 0.3, s0), offset: 0.3 }, { transform: pose(i, destino.y, destino.s) }], 520, curva)),
+  ]);
+  mao.src = 'img/duelo/mao-jogador.webp';
+  animar(mao, [{ transform: t(M.H * 1.3, 1) }], 260, 'ease-in').then(() => { mao.hidden = true; });
 }
 
 async function baterBafo(r) {
   const ganhei = r.vencedor === JOGADOR, extras = [];
   for (let i = 2; i < r.cartasGanhas.length; i++) { // as que estavam na cesta
     const el = criarCarta(r.vencedor, r.cartasGanhas[i]);
-    const c = $('cesta').getBoundingClientRect();
-    el.style.transform = transformar({ x: c.x + c.width / 2, y: c.y + c.height / 2, s: c.width * 0.4 / M.cw, r: 0 });
+    el.style.opacity = 0;
     extras.push(el);
   }
-  if (extras.length) { Sons.tocar('cesta'); $('cesta').hidden = true; }
+  if (extras.length) { // quem ganhou tira as cartas com a mão, e o rival guarda a cesta no chão
+    const pilha = poseDaCarta(JOGADOR, 'pilha'), espera = { ...pilha, y: M.emPe ? pilha.y : M.H - M.ch * pilha.s * 0.1 }; // (mais embaixo, para a cesta aparecer)
+    await (ganhei ? tirarDaCesta : rival.tirarDaCesta)(extras, espera);
+    await rival.guardarCesta();
+    rival.mudar(ganhei ? 'frustrado' : oponente.vitoria);
+  }
   const todas = [cartas[COMPUTADOR].el, ...extras, cartas[JOGADOR].el], pilha = poseDaCarta(JOGADOR, 'pilha');
   Sons.tocar('virar');
   await Promise.all(todas.map((el, i) => {
     el.classList.add('virada');
     return animar(el, [{ transform: transformar({ ...pilha, x: pilha.x + entre(-9, 9), y: pilha.y - i * 4, r: entre(-11, 11) }) }], 360, 'cubic-bezier(.3, .8, .4, 1)');
   }));
-  // a sua mão vem de baixo e a do Seu Zé, de cima
-  const mao = $('mao'), g = ganhei ? 0 : 180;
-  mao.src = `img/duelo/mao-${ganhei ? 'jogador' : 'rival'}.webp`;
-  mao.style.transformOrigin = '46% 24.8%'; // a palma
-  mao.style.opacity = 1;
-  mao.style.clipPath = '';
-  mao.hidden = false;
-  const t = (dy, s) => `translate(${pilha.x}px, ${pilha.y + (ganhei ? 1 : -1) * dy}px) translate(-46%, -24.8%) rotate(${g}deg) scale(${s})`;
-  const perto = M.ch * pilha.s * 0.5, longe = perto * 1.3; // paira abaixo das cartas, para elas aparecerem
-  await animar(mao, [{ transform: t(M.H * 0.9, 1.1) }, { transform: t(perto, 1.1) }], 220);
-  const paira = mao.animate([{ transform: t(perto, 1.1) }, { transform: t(longe, 1.2) }], { duration: 420 / ritmo, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-  if (ganhei) {
-    const tirar = cartaz('Bate!', { y: pilha.y - M.ch * pilha.s * 0.5, classe: 'azul', tamanho: 0.9 });
-    await esperarToque(7000);
-    tirar();
-  } else await pausa(650);
-  paira.cancel();
-  await animar(mao, [{ transform: t(longe, 1.3) }, { transform: t(M.ch * pilha.s * 0.1, 1) }], 80, 'cubic-bezier(.7, 0, 1, .6)');
-  Barulho.tapa();
-  tremer(0.35 + 0.1 * extras.length);
-  Efeitos.poeira(pilha.x, pilha.y + M.ch * pilha.s * 0.4, 26, 1.6);
-  cartaz('PÁ!', { x: pilha.x + M.letra * (ganhei ? 2 : -2), y: pilha.y - M.letra * 1.6, ms: 420, tamanho: 1.7, giro: 9 });
-  await pausa(70);
-  animar(mao, [{ transform: t(M.H * 0.9, 1.1) }], 420, 'ease-in').then(() => { mao.hidden = true; });
+  mostrarLousa(r);
+  await (ganhei ? bafoDoJogador : bafoDoRival)(pilha, extras.length);
   // virou, ganhou: as cartas saltam, viram para cima e voam para o monte de quem levou
   const monte = poseDaCarta(r.vencedor, 'monte');
   await Promise.all(todas.map(async (el, i) => {
@@ -773,44 +1473,64 @@ async function baterBafo(r) {
 }
 
 async function guardarNaCesta() {
-  const cesta = $('cesta');
-  if (cesta.hidden) {
-    cesta.hidden = false;
-    Sons.tocar('madeira');
-    await animar(cesta, [{ transform: 'translateY(-200%)' }, { transform: 'none', offset: 0.7 }, { transform: 'scale(1.15, .8)', offset: 0.85 }, { transform: 'none' }], 360, 'ease-in');
-  }
-  const c = cesta.getBoundingClientRect();
-  await Promise.all(LADOS.map(async (l, i) => {
-    cartas[l].el.classList.add('virada');
+  if ($('cesta').hidden) await rival.buscarCesta(); // (em dois empates seguidos, ela já está na banca)
+  const { x, y, l, a } = M.cesta;
+  await Promise.all(LADOS.map(async (lado, i) => {
+    const { el } = cartas[lado];
+    el.classList.add('virada');
     await pausa(i * 120);
-    await animar(cartas[l].el, [{ transform: transformar({ x: c.x + c.width / 2, y: c.y - c.height * 0.5, s: c.width * 0.4 / M.cw, r: 0 }) }, { transform: transformar({ x: c.x + c.width / 2, y: c.y + c.height * 0.45, s: c.width * 0.36 / M.cw, r: 8 }) }], 480, 'ease-in-out');
-    cartas[l].el.remove();
+    await animar(el, [{ transform: transformar({ x, y: y - a * 1.5, s: l * 0.4 / M.cw, r: 0 }) }, { transform: transformar({ x, y: y - a * 0.55, s: l * 0.36 / M.cw, r: 8 }) }], 480, 'ease-in-out');
+    el.remove();
+    $('cesta').classList.remove('vazia');
     Sons.tocar('cesta');
   }));
 }
 
 // ---------- placar da feira ----------
 
+const VARAL = 10; // bandeirinhas
 const contagem = {};
+
+// Cada monte é uma pilha de cartas deitadas: a altura mostra quantas são
+const GROSSURA = 0.022; // de cada carta, em relação à largura do monte
+function topoDoMonte(lado) { // o meio da carta de cima
+  const { x, y, l } = M.montes[lado];
+  return { x, y: y - l * (0.52 + GROSSURA * contagem[lado]) };
+}
+function empilhar(lado) {
+  const pilha = $(`monte-${lado}`).firstElementChild, bagunca = lado === JOGADOR ? 2 : oponente.id === 'seu-ze' ? 8 : 0; // (o da Dona Cida é retinho)
+  while (pilha.children.length > contagem[lado]) pilha.lastChild.remove();
+  while (pilha.children.length < contagem[lado]) {
+    const c = new Image();
+    c.alt = '';
+    c.decoding = 'sync';
+    c.src = 'img/duelo/carta-deitada.webp';
+    c.style.cssText = `--i: ${pilha.children.length}; transform: translateX(${entre(-bagunca, bagunca) * 0.6}%) rotate(${entre(-bagunca, bagunca)}deg)`;
+    pilha.appendChild(c);
+  }
+}
 function contarMontes(mais = {}) {
   for (const lado of LADOS) {
     if (!mais[lado]) continue;
     contagem[lado] += mais[lado];
+    empilhar(lado);
     const n = $(`monte-${lado}`).querySelector('b');
     n.textContent = contagem[lado];
     n.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35) rotate(8deg)' }, { transform: 'scale(1)' }], { duration: 220 / ritmo });
   }
+
 }
 
+const bandeirinha = rodada => $('bandeirinhas').children[(rodada - 1) % VARAL]; // (no modo sem limite, o varal recomeça)
 function pintarBandeirinha(rodada, vencedor) {
-  const b = $('bandeirinhas').children[rodada - 1];
+  const b = bandeirinha(rodada);
   b.className = vencedor;
   b.animate([{ transform: 'scale(2.6) rotate(-20deg)' }, { transform: 'scale(.9)' }, { transform: 'none' }], { duration: 380 / ritmo, easing: 'ease-out' });
 }
 
 // ---------- a rodada ----------
 
-let estado = null, rodando = false, palpites = 0, seguidas = { lado: null, n: 0 };
+let estado = null, rodando = false, seguidas = { lado: null, n: 0 };
 const dizer = texto => { $('aviso').textContent = texto; }; // só para leitor de tela
 
 // Toque num de vários elementos; devolve o valor do escolhido
@@ -823,74 +1543,59 @@ function escolherUm(opcoes) { // [[elemento, valor], ...]
   });
 }
 
+// Na sua vez: os atributos da carta, o "?" da ficha e a mão
 async function escolhaDoJogador() {
-  const { el } = cartas[JOGADOR];
+  const { el, carta } = cartas[JOGADOR];
   rival.mudar('neutro');
+  const botoes = [...el.querySelectorAll('.faixa')];
+  const quem = document.createElement('button');
+  quem.type = 'button';
+  quem.className = 'quem';
+  quem.textContent = '?';
+  quem.setAttribute('aria-label', `Conhecer: ${carta.nome}`);
+  quem.onclick = () => abrirFicha(carta);
+  el.appendChild(quem);
+  animar(quem, [{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1.3) rotate(10deg)', offset: 0.7 }, { transform: 'none' }], 300);
   el.classList.add('de-escolher');
   dizer('Sua vez. Escolha um atributo da sua carta.');
-  const botoes = [...el.querySelectorAll('.faixa')];
-  const guardar = chamarComMao(botoes, estado.rodada === 1 ? 1400 : 5000);
+  let tirar = () => {};
+  if (primeiraVez('escolha')) {
+    tirar = cartaz(`<span><small>Escolha o seu</small>Número mais forte!<small>${estrelasDe(3)} = número alto</small></span>`, { y: alturaDoCartaz(), tamanho: 0.72, giro: -2 });
+    const chave = CARTAS_DA_AULA[carta.nome];
+    Dedo.demonstrar(botoes, botoes.find(b => b.dataset.chave === chave) || botoes[0]);
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') Dedo.seguir(e); }, { once: true });
+  } else {
+    Dedo.seguir();
+    if (estado.rodada > 1 && seguidas.lado === JOGADOR && primeiraVez('suaVez')) tirar = cartaz('<span><small>Você ganhou,</small>Você escolhe!</span>', { y: alturaDoCartaz(), tamanho: 0.8 });
+  }
   const chave = await escolherUm(botoes.map(b => [b, b.dataset.chave]));
-  guardar();
+  Dedo.guardar();
+  tirar();
+  quem.remove();
   el.classList.remove('de-escolher');
   Sons.tocar('clique');
   marcarAtributo(JOGADOR, chave);
   return chave;
 }
 
-// Na vez do Seu Zé, ele mostra o cartaz do atributo e a criança aposta em quem ganha
+// Na vez do rival, ele põe o cartaz do atributo na banca
 async function vezDoRival() {
   rival.mudar('pensando');
-  await pausa(700);
-  const chave = escolherAtributo(cartaDoTopo(estado, COMPUTADOR), 'facil');
+  if (primeiraVez('vezDele')) {
+    const tirar = cartaz(`<span><small>${oponente.ele === 'ele' ? 'Ele' : 'Ela'} ganhou,</small>${oponente.ele} escolhe!</span>`, { y: alturaDoCartaz(), tamanho: 0.8 });
+    await pausa(1900);
+    await tirar();
+  } else await pausa(700);
+  const chave = escolherAtributo(cartaDoTopo(estado, COMPUTADOR), oponente.dificuldade);
   const nome = nomeCurto(ATRIBUTOS.find(a => a.chave === chave));
   rival.mudar('neutro');
   rival.pular();
   Sons.tocar('madeira');
-  const tirar = cartaz(`<img src="${imagemDoPoder(chave)}" class="${chave}" alt=""><span>${nome}<small>quem ganha?</small></span>`, { y: alturaDoCartaz(), tamanho: 1.1, giro: 3, classe: 'pergunta' });
+  cartaz(`<img src="${imagemDoPoder(chave)}" class="${chave}" alt=""><span><small>${oponente.nome} escolheu</small>${nome}!</span>`, { y: alturaDoCartaz(), ms: 1400, tamanho: 1.05, giro: 3, classe: 'pergunta' });
   marcarAtributo(JOGADOR, chave);
-  dizer(`Seu Zé escolheu ${nome}. Quem ganha?`);
-  const botoes = LADOS.map(lado => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'ator-toque';
-    b.setAttribute('aria-label', lado === JOGADOR ? `${atores[lado].carta.nome}, a sua carta` : 'A carta do Seu Zé');
-    atores[lado].el.appendChild(b);
-    atores[lado].el.classList.add('escolhivel');
-    return b;
-  });
-  const guardar = chamarComMao(botoes, palpites ? 5000 : 1600);
-  const palpite = await escolherUm(botoes.map((b, i) => [b, LADOS[i]]));
-  guardar();
-  botoes.forEach(b => b.remove());
-  for (const lado of LADOS) atores[lado].el.classList.remove('escolhivel');
-  Sons.tocar('clique');
-  const marca = new Image(); // a estrela da aposta fica com quem a criança escolheu
-  marca.src = 'img/duelo/estrela.webp';
-  marca.className = 'aposta';
-  atores[palpite].corpo.appendChild(marca);
-  animar(marca, [{ transform: 'scale(3) rotate(-60deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240, 'ease-in');
-  tirar();
-  return { chave, palpite, marca };
-}
-
-async function conferirPalpite({ palpite, marca }, vencedor) {
-  const de = marca.getBoundingClientRect();
-  marca.remove();
-  if (palpite !== vencedor) return;
-  palpites++;
-  const placar = $('estrelas');
-  placar.hidden = false;
-  const ate = placar.querySelector('img').getBoundingClientRect(), voo = new Image();
-  voo.src = 'img/duelo/estrela.webp';
-  voo.className = 'estrela-voando';
-  voo.style.width = `${de.width}px`;
-  palco.appendChild(voo);
-  Barulho.sobe();
-  await animar(voo, [{ transform: `translate(${de.x}px, ${de.y}px)` }, { transform: `translate(${(de.x + ate.x) / 2}px, ${(de.y + ate.y) / 2 - 60}px) scale(1.7) rotate(200deg)`, offset: 0.5 }, { transform: `translate(${ate.x}px, ${ate.y}px) scale(${ate.width / de.width}) rotate(360deg)` }], 620, 'ease-in-out');
-  voo.remove();
-  placar.querySelector('b').textContent = palpites;
-  Sons.tocar('clique');
+  dizer(`${oponente.nome} escolheu ${nome}.`);
+  await pausa(1300); // dá tempo de achar o número na sua carta
+  return chave;
 }
 
 const adiantar = carta => [carta.mascote, carta.mascoteVitoria, carta.mascoteDerrota, carta.imagemLimpa].forEach(src => { new Image().src = src; });
@@ -899,77 +1604,91 @@ async function rodada() {
   const n = estado.rodada, minhaVez = estado.vez === JOGADOR;
   const topo = { [JOGADOR]: cartaDoTopo(estado, JOGADOR), [COMPUTADOR]: cartaDoTopo(estado, COMPUTADOR) };
   for (const lado of LADOS) { adiantar(topo[lado]); if (estado.maos[lado][1]) adiantar(estado.maos[lado][1]); }
-  $('bandeirinhas').children[n - 1].className = 'agora';
-  palco.style.setProperty('--tarde', (n - 1) / (MODOS.rapido.limiteRodadas - 1)); // o dia passa junto com a partida
-  if (n === MODOS.rapido.limiteRodadas - 1) { cartaz('Hora da xepa!', { y: alturaDoCartaz(), ms: 1300, tamanho: 1.3 }); Sons.tocar('apito'); await pausa(900); }
+  const limite = MODOS[modo].limiteRodadas;
+  if (n > 1 && n % VARAL === 1) montarBandeirinhas();
+  bandeirinha(n).className = 'agora';
+  // o dia passa junto com a partida (sem limite de rodadas, conforme as cartas de alguém vão acabando)
+  palco.style.setProperty('--tarde', limite ? (n - 1) / (limite - 1) : 1 - Math.min(estado.maos[JOGADOR].length, estado.maos[COMPUTADOR].length, 16) / 16);
+  if (n === limite - 1) { cartaz('Hora da xepa!', { y: alturaDoCartaz(), ms: 1300, tamanho: 1.3 }); Sons.tocar('apito'); await pausa(900); }
 
-  // as cartas saem dos montes e os mascotes saltam delas; o do rival é só uma sombra
+  // cada um tira a carta de cima do seu monte: a sua vem para perto de você; a do rival, para a mão dele
   $('atores').textContent = '';
-  for (const lado of LADOS) {
-    cartas[lado] = { el: criarCarta(lado, topo[lado]), carta: topo[lado], momento: 'monte' };
-    cartas[lado].el.style.transform = transformar(poseDaCarta(lado, 'monte'));
-    contarMontes({ [lado]: -1 });
-  }
+  delete cartas[COMPUTADOR];
+  const comprou = rival.comprar();
+  cartas[JOGADOR] = { el: criarCarta(JOGADOR, topo[JOGADOR]), carta: topo[JOGADOR], momento: 'monte' };
+  cartas[JOGADOR].el.style.transform = transformar(poseDaCarta(JOGADOR, 'monte'));
+  contarMontes({ [JOGADOR]: -1 });
   Sons.tocar('virar');
-  const chegaram = LADOS.map(lado => moverCarta(lado, 'escolha', 420));
-  await pausa(160);
+  const chegou = moverCarta(JOGADOR, 'escolha', 460);
+  await pausa(180);
   cartas[JOGADOR].el.classList.remove('virada');
-  await Promise.all(chegaram);
-  for (const lado of LADOS) atores[lado] = criarAtor(lado, topo[lado]);
-  atores[COMPUTADOR].el.classList.add('silhueta');
-  if (topo[JOGADOR].superTrunfo) { Musica.mudarTema('magia'); Sons.tocar('superTrunfo'); Efeitos.explosao(M.x[JOGADOR], centro(JOGADOR).y, 0.5, CORES.super); }
-  const entraram = entrarEmCena(JOGADOR);
-  await pausa(170);
-  await Promise.all([entraram, entrarEmCena(COMPUTADOR)]);
+  if (topo[JOGADOR].superTrunfo) { Musica.mudarTema('magia'); Sons.tocar('superTrunfo'); }
+  await Promise.all([chegou, comprou]);
 
-  const jogada = minhaVez ? { chave: await escolhaDoJogador() } : await vezDoRival();
-  const r = jogarRodada(estado, jogada.chave);
+  const r = jogarRodada(estado, minhaVez ? await escolhaDoJogador() : await vezDoRival());
   seguidas = r.vencedor === seguidas.lado ? { lado: r.vencedor, n: seguidas.n + 1 } : { lado: r.vencedor, n: 1 };
 
-  // a carta bate na banca e a do rival vira
-  await baterCarta(JOGADOR);
-  marcarAtributo(COMPUTADOR, r.atributo);
-  cartas[COMPUTADOR].el.classList.remove('virada');
-  Sons.tocar('virar');
-  await moverCarta(COMPUTADOR, 'duelo', 300);
+  // quem escolheu joga primeiro. Só quando a carta bate na banca o mascote salta dela: antes, ninguém sabe a carta do outro
+  // a mania da Dona Cida: na primeira rodada ela ajusta a carta dela com o dedo, e de três em três endireita a sua
+  const cida = oponente.id === 'dona-cida', endireita = cida && n % 3 === 1;
+  const entraram = [];
+  const sair = lado => {
+    marcarAtributo(lado, r.atributo);
+    atores[lado] = criarAtor(lado, topo[lado]);
+    if (topo[lado].superTrunfo) { Musica.mudarTema('magia'); if (lado === COMPUTADOR) Sons.tocar('superTrunfo'); Efeitos.explosao(M.x[lado], centro(lado).y, 0.5, CORES.super); }
+    entraram.push(entrarEmCena(lado));
+  };
+  const jogadas = {
+    async [JOGADOR]() {
+      if (endireita) cartas[JOGADOR].torto = entre(5, 8) * (Math.random() < 0.5 ? -1 : 1);
+      await baterCarta(JOGADOR);
+    },
+    [COMPUTADOR]: () => rival.jogar(topo[COMPUTADOR], cida && n === 1),
+  };
+  if (!minhaVez && M.emPe) await moverCarta(JOGADOR, 'duelo', 260); // (em pé, a sua carta está no caminho da dele)
+  for (const lado of minhaVez ? [JOGADOR, COMPUTADOR] : [COMPUTADOR, JOGADOR]) { await jogadas[lado](); sair(lado); await pausa(minhaVez ? 60 : 160); }
+  if (endireita) await rival.endireitar();
+  await Promise.all(entraram);
   for (const lado of LADOS) cartas[lado].el.classList.add('resolvida');
-  atores[COMPUTADOR].el.classList.replace('silhueta', 'clarao');
-  Efeitos.explosao(M.x[COMPUTADOR], centro(COMPUTADOR).y, 0.08, ['#fff', '#FFE14D']);
-  if (r.cartaComputador.superTrunfo) { Musica.mudarTema('magia'); Sons.tocar('superTrunfo'); }
-  await pausa(120);
-  atores[COMPUTADOR].el.classList.remove('clarao');
-  await pausa(260);
+  await pausa(200);
 
   // a balança pesa
+  let tirarRegra = primeiraVez('balanca') ? cartaz('Quem tem mais, ganha!', { y: alturaDoCartaz(), tamanho: 0.72 }) : null;
   await Balanca.descer();
   await Balanca.pesar({ [JOGADOR]: r.cartaJogador.valores[r.atributo], [COMPUTADOR]: r.cartaComputador.valores[r.atributo] }, r.atributo);
   await pausa(420);
-  if (r.motivo === 'superTrunfo') await Balanca.estrelaDaSuper(r.vencedor);
+  if (r.motivo === 'superTrunfo') {
+    tirarRegra?.(); // (a Super PANC é justamente a exceção)
+    tirarRegra = null;
+    await Balanca.coroaDaSuper(r.vencedor);
+    if (primeiraVez('super')) { cartaz('<span><small>Super PANC vence</small>Hortaliça comum!</span>', { y: alturaDoCartaz(), ms: 1500, tamanho: 0.8, classe: 'ouro' }); await pausa(1500); }
+  }
   Balanca.marcar(r.vencedor);
   Sons.tocar('madeira');
   await pausa(480);
+  tirarRegra?.();
   await Balanca.subir();
   const evento = eventoDaRodada(r, seguidas.n);
-  dizer(r.vencedor === EMPATE ? 'Empatou!' : r.vencedor === JOGADOR ? 'Você ganhou a rodada!' : 'Seu Zé ganhou a rodada.');
+  dizer(r.vencedor === EMPATE ? 'Empatou!' : r.vencedor === JOGADOR ? 'Você ganhou a rodada!' : `${oponente.nome} ganhou a rodada.`);
 
   if (r.vencedor === EMPATE) {
     await trombada();
     if (!estado.fim) locutor(NARRADOR, evento, r.atributo);
-    jogada.marca?.remove();
     pintarBandeirinha(n, EMPATE);
     await pausa(250);
-    await guardarNaCesta();
+    if (primeiraVez('empate')) { cartaz('<span><small>Quem ganhar a próxima</small>Leva tudo!</span>', { y: alturaDoCartaz(), ms: 2000, tamanho: 0.8 }); await Promise.all([guardarNaCesta(), pausa(1900)]); }
+    else await guardarNaCesta();
   } else {
     await duelo(r);
     const ganhei = r.vencedor === JOGADOR;
-    rival.mudar(ganhei ? 'frustrado' : 'comemorando');
+    rival.mudar(ganhei ? 'frustrado' : oponente.vitoria);
     if (!ganhei) rival.pular(3);
     Sons.tocar(ganhei ? 'vitoria' : 'decepcao');
     if (!estado.fim) locutor(NARRADOR, evento, r.atributo);
     pintarBandeirinha(n, r.vencedor);
-    if (jogada.palpite) await conferirPalpite(jogada, r.vencedor);
-    else await pausa(350);
+    await pausa(350);
     await baterBafo(r);
+    if (ganhei) colarNoAlbum(r.cartasGanhas);
   }
   if (r.motivo === 'superTrunfo' || topo[JOGADOR].superTrunfo || topo[COMPUTADOR].superTrunfo) Musica.mudarTema('samba');
   rival.mudar('neutro');
@@ -980,19 +1699,23 @@ async function rodada() {
   $('atores').textContent = '';
 }
 
-async function partida() {
+async function partida({ comAula }) {
   if (rodando) return;
   rodando = true;
+  ensinando = comAula;
+  explicadas.clear();
   Sons.liberarAudio();
   Musica.tocar();
   Musica.mudarNivel('jogo');
   Musica.mudarTema('samba');
-  for (const id of ['abertura', 'fim', 'cesta', 'estrelas']) $(id).hidden = true;
-  estado = novaPartida(CARTAS, 'rapido');
-  palpites = 0;
+  for (const id of ['abertura', 'rivais', 'fim', 'cesta']) $(id).hidden = true;
+  $('atores').textContent = '';
+  $('rival').hidden = false;
+  rival.vestir();
+  estado = novaPartida(CARTAS, modo);
+  if (ensinando) prepararAula(estado);
   seguidas = { lado: null, n: 0 };
-  $('estrelas').querySelector('b').textContent = 0;
-  for (const lado of LADOS) { contagem[lado] = 0; contarMontes({ [lado]: estado.maos[lado].length }); $(`monte-${lado}`).hidden = false; }
+  for (const lado of LADOS) { contagem[lado] = 0; empilhar(lado); contarMontes({ [lado]: estado.maos[lado].length }); $(`monte-${lado}`).hidden = false; }
   montarBandeirinhas();
   Sons.tocar('apito');
   locutor(NARRADOR, 'inicio_partida');
@@ -1008,7 +1731,7 @@ async function fimDePartida() {
   const { campeao } = estado;
   const [titulo, som, evento, cara] = {
     [JOGADOR]: ['Você ganhou!', 'fimVitoria', 'fim_vitoria', 'frustrado'],
-    [COMPUTADOR]: ['Seu Zé ganhou!', 'fimDerrota', 'fim_derrota', 'comemorando'],
+    [COMPUTADOR]: [`${oponente.nome} ganhou!`, 'fimDerrota', 'fim_derrota', 'comemorando'],
     [EMPATE]: ['Empatou!', 'fimEmpate', 'fim_empate', 'neutro'],
   }[campeao];
   rival.mudar(cara);
@@ -1017,7 +1740,7 @@ async function fimDePartida() {
   locutor(NARRADOR, evento);
   $('fim-titulo').textContent = titulo;
   dizer(titulo);
-  // as cartas que ele tem no fim desfilam: os mascotes do seu monte comemoram com você
+  // dois mascotes do monte de quem ganhou comemoram na banca
   const time = estado.maos[campeao === COMPUTADOR ? COMPUTADOR : JOGADOR].slice(-2);
   LADOS.forEach((lado, i) => {
     if (!time[i]) return;
@@ -1033,13 +1756,48 @@ async function fimDePartida() {
 }
 
 function montarBandeirinhas() {
-  $('bandeirinhas').innerHTML = Array.from({ length: MODOS.rapido.limiteRodadas }, (_, i) => `<i style="--i:${i}"></i>`).join('');
+  $('bandeirinhas').innerHTML = Array.from({ length: VARAL }, (_, i) => `<i style="--i:${i}"></i>`).join('');
 }
 
 // ---------- começo ----------
 
-$('jogar').onclick = partida;
-$('de-novo').onclick = () => { $('atores').textContent = ''; partida(); };
+function abrirInicio() {
+  for (const id of ['fim', 'rivais', 'cesta', 'monte-jogador', 'monte-computador']) $(id).hidden = true;
+  $('abertura').hidden = $('rival').hidden = false;
+  palco.style.setProperty('--tarde', 0);
+  montarBandeirinhas();
+  contarAlbum();
+  rival.vestir();
+  rival.segurar(true);
+  rival.mudar('neutro');
+  $('atores').textContent = '';
+  LADOS.forEach((lado, i) => { atores[lado] = criarAtor(lado, CARTAS[(Math.floor(Math.random() * 16)) * 2 + i]); }); // dois atletas na banca
+}
+function escolherRival() {
+  Sons.liberarAudio();
+  Sons.tocar('clique');
+  $('abertura').hidden = $('rival').hidden = true;
+  $('atores').textContent = '';
+  $('rivais').hidden = false;
+}
+$('jogar').onclick = escolherRival;
+$('abrir-album').onclick = abrirAlbum;
+$('abrir-regras').onclick = () => abrirPainel('regras');
+for (const b of document.querySelectorAll('.rival-opcao')) {
+  const img = b.querySelector('img'), cara = e => () => { img.src = `img/rivais/${b.dataset.rival}-${e}.webp`; };
+  b.onpointerenter = b.onfocus = cara('comemorando');
+  b.onpointerleave = b.onblur = cara('neutro');
+  b.onclick = () => { oponente = RIVAIS[b.dataset.rival]; partida({ comAula: true }); };
+}
+for (const b of document.querySelectorAll('.modos button')) {
+  b.onclick = () => {
+    modo = b.dataset.modo;
+    Sons.tocar('clique');
+    document.querySelectorAll('.modos button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  };
+}
+$('de-novo').onclick = () => partida({ comAula: false });
+$('voltar').onclick = () => { if (!rodando) abrirInicio(); };
 $('som').onclick = () => {
   const ligar = $('som').getAttribute('aria-pressed') !== 'true';
   $('som').setAttribute('aria-pressed', ligar);
@@ -1048,8 +1806,9 @@ $('som').onclick = () => {
 Sons.aoFalar = Musica.abafar;
 Musica.volume = 0.7;
 addEventListener('resize', medir);
-montarBandeirinhas();
 medir();
-// na abertura, dois atletas já estão na banca
-LADOS.forEach((lado, i) => { atores[lado] = criarAtor(lado, CARTAS[(Math.floor(Math.random() * 16)) * 2 + i]); });
-for (const p of ['musculo', 'raio', 'chama', 'vassoura', 'estrela', 'mao-jogador', 'mao-rival']) new Image().src = `img/duelo/${p}.webp`;
+abrirInicio();
+const adiantarImagens = nomes => nomes.forEach(n => { new Image().src = `img/duelo/${n}.webp`; });
+adiantarImagens(['musculo', 'raio', 'chama', 'vassoura', 'estrela', 'coroa', 'lousa', 'mao-jogador', 'mao-jogador-segura', 'mao-aponta', 'carta-mao', 'carta-deitada']);
+for (const { id } of Object.values(RIVAIS)) adiantarImagens(['braco', 'antebraco', 'junta', 'mao-segura', 'mao-aberta', 'pensando', 'comemorando', 'frustrado'].map(p => `${id}-${p}`));
+adiantarImagens(['mao-aponta', 'mao-lapis', 'olhar'].map(p => `dona-cida-${p}`));
