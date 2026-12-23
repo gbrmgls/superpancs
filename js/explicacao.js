@@ -28,66 +28,48 @@ function marcarSuperPanc(texto) {
   return texto.split(/(Super PANCs?)/i).filter(Boolean).map(parte => (/^Super PANCs?$/i.test(parte) ? { superPanc: parte } : parte));
 }
 
-// "O Caruru (planta alimentícia não convencional) tem 5,58 gramas de proteína a cada 100 gramas!
-//  Por isso ele ganhou da Azedinha, que tem 2,07 gramas de proteína."
-function porNutriente(vencedora, perdedora, chave) {
-  const g = generoDaCarta(vencedora);
-  const nutriente = NOME_NA_FRASE[chave];
+// As frases são curtas de propósito: só o valor de quem ganhou. O resto (o valor da outra carta, o tipo da
+// planta) a pessoa vê nas cartas ao lado e nas fichas.
+
+// "O Caruru tem 5,58 gramas de proteína a cada 100 gramas!"
+function porNutriente(vencedora, chave) {
   return [
-    `${g.O} `, destaque(vencedora.nome),
-    vencedora.tipo === 'panc' ? ' (planta alimentícia não convencional)' : '',
-    ' tem ', destaque(`${gramas(vencedora.valores[chave])} de ${nutriente}`), ' a cada 100 gramas! ',
-    `Por isso ${g.ele} ganhou ${generoDaCarta(perdedora).do} `, destaque(perdedora.nome),
-    `, que tem ${gramas(perdedora.valores[chave])} de ${nutriente}.`,
+    `${generoDaCarta(vencedora).O} `, destaque(vencedora.nome),
+    ' tem ', destaque(`${gramas(vencedora.valores[chave])} de ${NOME_NA_FRASE[chave]}`), ' a cada 100 gramas!',
   ];
 }
 
-// Calorias gastas são do esporte da carta, numa hora de treino:
-// "O Funcional, esporte do Caruru, gasta 700 calorias a cada hora! Por isso ele ganhou do Pilates (esporte da Azedinha), que gasta 250 calorias."
+// Calorias gastas são do esporte da carta, numa hora de treino: "O Funcional gasta 700 calorias a cada hora!"
 function porCalorias(vencedora, perdedora) {
-  const g = generoDaCarta(vencedora);
-  const gp = generoDaCarta(perdedora);
   const esporte = generoDoEsporte(vencedora.esporte);
+  const gasta = [' gasta ', destaque(calorias(vencedora.valores.calorias)), ' a cada hora!'];
   if (vencedora.esporte === perdedora.esporte) {
-    // o mesmo esporte com valores diferentes (a Zumba, como está nas cartas impressas)
-    return [
-      `Na carta ${g.do} `, destaque(vencedora.nome), `, ${esporte.o} ${vencedora.esporte} gasta `,
-      destaque(calorias(vencedora.valores.calorias)), ' a cada hora! ',
-      `Na carta ${gp.do} `, destaque(perdedora.nome), `, gasta ${calorias(perdedora.valores.calorias)}. `,
-      `Por isso ${g.o} ${vencedora.nome} ganhou.`,
-    ];
+    // o mesmo esporte com valores diferentes (a Zumba, como está nas cartas impressas): diz de qual carta é
+    return [`Na carta ${generoDaCarta(vencedora).do} `, destaque(vencedora.nome), `, ${esporte.o} ${vencedora.esporte}`, ...gasta];
   }
-  return [
-    `${esporte.O} `, destaque(vencedora.esporte), `, esporte ${g.do} ${vencedora.nome}, gasta `,
-    destaque(calorias(vencedora.valores.calorias)), ' a cada hora! ',
-    `Por isso ${esporte.ele} ganhou ${generoDoEsporte(perdedora.esporte).do} `, destaque(perdedora.esporte),
-    ` (esporte ${gp.do} ${perdedora.nome}), que gasta ${calorias(perdedora.valores.calorias)}.`,
-  ];
+  return [`${esporte.O} `, destaque(vencedora.esporte), ...gasta];
 }
 
-// "A Ora-pro-nóbis é a Super PANC: ela vence qualquer hortaliça comum! E o Tomate é uma hortaliça comum."
-function porSuperPanc(vencedora, perdedora) {
+// "A Ora-pro-nóbis é a Super PANC: ela vence qualquer hortaliça comum!"
+function porSuperPanc(vencedora) {
   const g = generoDaCarta(vencedora);
-  return [
-    `${g.O} `, destaque(vencedora.nome), ' é a ', { superPanc: 'Super PANC' }, `: ${g.ele} vence qualquer hortaliça comum! `,
-    `E ${generoDaCarta(perdedora).o} `, destaque(perdedora.nome), ' é uma hortaliça comum.',
-  ];
+  return [`${g.O} `, destaque(vencedora.nome), ' é a ', { superPanc: 'Super PANC' }, `: ${g.ele} vence qualquer hortaliça comum!`];
 }
 
 function porEmpate(a, b, chave) {
   if (chave === 'calorias') {
     const valor = destaque(calorias(a.valores.calorias));
     if (a.esporte === b.esporte) {
-      return ['As duas cartas têm o mesmo esporte: ', `${generoDoEsporte(a.esporte).o} `, destaque(a.esporte), ', que gasta ', valor, ' a cada hora!'];
+      return [`${generoDoEsporte(a.esporte).O} `, destaque(a.esporte), ' das duas cartas gasta ', valor, ' a cada hora!'];
     }
     return [
       `${generoDoEsporte(a.esporte).O} `, destaque(a.esporte), ` e ${generoDoEsporte(b.esporte).o} `, destaque(b.esporte),
-      ' gastam ', valor, ' a cada hora: o mesmo valor!',
+      ' gastam ', valor, ' a cada hora!',
     ];
   }
   return [
     `${generoDaCarta(a).O} `, destaque(a.nome), ` e ${generoDaCarta(b).o} `, destaque(b.nome),
-    ' têm ', destaque(`${gramas(a.valores[chave])} de ${NOME_NA_FRASE[chave]}`), ' a cada 100 gramas: o mesmo valor!',
+    ' têm ', destaque(`${gramas(a.valores[chave])} de ${NOME_NA_FRASE[chave]}`), ' a cada 100 gramas!',
   ];
 }
 
@@ -109,9 +91,9 @@ function explicarRodada(r, nomeRival) {
   } else {
     const [vencedora, perdedora] = r.vencedor === JOGADOR ? [r.cartaJogador, r.cartaComputador] : [r.cartaComputador, r.cartaJogador];
     pergunta = `Por que ${generoDaCarta(vencedora).o} ${vencedora.nome} ganhou?`;
-    partes = r.motivo === 'superTrunfo' ? porSuperPanc(vencedora, perdedora)
+    partes = r.motivo === 'superTrunfo' ? porSuperPanc(vencedora)
       : r.atributo === 'calorias' ? porCalorias(vencedora, perdedora)
-      : porNutriente(vencedora, perdedora, r.atributo);
+      : porNutriente(vencedora, r.atributo);
     const daCesta = r.cartasGanhas.length - 2;
     if (daCesta > 0) {
       notas.push([`${quem(r.vencedor)} ainda leva `, destaque(`${daCesta} ${daCesta === 1 ? 'carta' : 'cartas'} da cesta do empate`), '!']);

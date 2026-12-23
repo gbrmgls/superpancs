@@ -618,7 +618,7 @@ Arquivos em `audio/narrador/`.
 |  | `ultima_rodada-06.mp3` | Apaga a luz que é a última! |
 | ★ | `ultima_rodada-07.mp3` | Decisão! Última rodada, Tião! |
 |  | `ultima_rodada-08.mp3` | Acabou o tempo! Última rodada! |
-|  | `ultima_rodada-09.mp3` | Rodada vinte! Vale tudo! |
+|  | `ultima_rodada-09.mp3` | Rodada dez! Vale tudo! |
 |  | `ultima_rodada-10.mp3` | Fim de feira chegando! |
 | ★ | `ultima_rodada-11.mp3` | Hora da xepa, hein? Última rodada! |
 |  | `ultima_rodada-12.mp3` | Última xepa da feira! |
