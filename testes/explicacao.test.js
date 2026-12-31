@@ -43,58 +43,56 @@ test('todas as cartas e esportes entram nas frases com o artigo certo', () => {
   assert.equal(CARTAS_FEMININAS.size, 16);
 });
 
-test('vitória por nutriente: valor das duas cartas, e a PANC explicada', () => {
+test('vitória por nutriente: uma frase só, com o valor de quem ganhou', () => {
   const e = explicar(rodada({ jogador: 'Azedinha', rival: 'Caruru', atributo: 'proteina', vencedor: COMPUTADOR, escolheu: COMPUTADOR }));
   assert.equal(e.resultado, 'Seu Zé leva!');
   assert.equal(e.escolha, 'Seu Zé escolheu proteína');
   assert.equal(e.pergunta, 'Por que o Caruru ganhou?');
-  assert.equal(e.frase, 'O Caruru (planta alimentícia não convencional) tem 5,58 gramas de proteína a cada 100 gramas! ' +
-    'Por isso ele ganhou da Azedinha, que tem 2,07 gramas de proteína.');
+  assert.equal(e.frase, 'O Caruru tem 5,58 gramas de proteína a cada 100 gramas!');
   assert.deepEqual(e.notas, []);
 });
 
-test('vitória por nutriente de uma hortaliça comum: sem o parêntese da PANC e com "grama" no singular abaixo de 2', () => {
+test('vitória por nutriente: artigo feminino e "grama" no singular abaixo de 2', () => {
   const e = explicar(rodada({ jogador: 'Couve', rival: 'Tomate', atributo: 'proteina', vencedor: JOGADOR }));
   assert.equal(e.resultado, 'Você leva!');
   assert.equal(e.escolha, 'Você escolheu proteína');
   assert.equal(e.pergunta, 'Por que a Couve ganhou?');
-  assert.equal(e.frase, 'A Couve tem 2,87 gramas de proteína a cada 100 gramas! Por isso ela ganhou do Tomate, que tem 1,04 grama de proteína.');
+  assert.equal(e.frase, 'A Couve tem 2,87 gramas de proteína a cada 100 gramas!');
+  const pouca = explicar(rodada({ jogador: 'Salsa', rival: 'Chuchu', atributo: 'fibras', vencedor: COMPUTADOR }));
+  assert.equal(pouca.frase, 'O Chuchu tem 1,14 grama de fibras a cada 100 gramas!');
 });
 
-test('vitória por calorias: explica pelo esporte da carta', () => {
+test('vitória por calorias: fala do esporte da carta', () => {
   const e = explicar(rodada({ jogador: 'Caruru', rival: 'Azedinha', atributo: 'calorias', vencedor: JOGADOR }));
   assert.equal(e.escolha, 'Você escolheu calorias gastas');
-  assert.equal(e.frase, 'O Funcional, esporte do Caruru, gasta 700 calorias a cada hora! ' +
-    'Por isso ele ganhou do Pilates (esporte da Azedinha), que gasta 250 calorias.');
+  assert.equal(e.frase, 'O Funcional gasta 700 calorias a cada hora!');
   const zumba = explicar(rodada({ jogador: 'Rúcula', rival: 'Peixinho-da-horta', atributo: 'calorias', vencedor: COMPUTADOR }));
-  assert.equal(zumba.frase, 'A Zumba, esporte do Peixinho-da-horta, gasta 450 calorias a cada hora! ' +
-    'Por isso ela ganhou do Futebol (esporte da Rúcula), que gasta 325 calorias.');
+  assert.equal(zumba.frase, 'A Zumba gasta 450 calorias a cada hora!');
 });
 
-test('calorias com o mesmo esporte e valores diferentes (Zumba): fala de cada carta', () => {
+test('calorias com o mesmo esporte e valores diferentes (Zumba): diz de qual carta é', () => {
   const e = explicar(rodada({ jogador: 'Cebolinha', rival: 'Peixinho-da-horta', atributo: 'calorias', vencedor: JOGADOR }));
-  assert.equal(e.frase, 'Na carta da Cebolinha, a Zumba gasta 850 calorias a cada hora! ' +
-    'Na carta do Peixinho-da-horta, gasta 450 calorias. Por isso a Cebolinha ganhou.');
+  assert.equal(e.frase, 'Na carta da Cebolinha, a Zumba gasta 850 calorias a cada hora!');
 });
 
 test('empates: nutriente, mesmo esporte e esportes diferentes, sempre com a cesta', () => {
   const nutriente = explicar(rodada({ jogador: 'Espinafre', rival: 'Pequi', atributo: 'proteina', vencedor: EMPATE }));
   assert.equal(nutriente.resultado, 'Empate!');
   assert.equal(nutriente.pergunta, 'Por que deu empate?');
-  assert.equal(nutriente.frase, 'O Espinafre e o Pequi têm 2,24 gramas de proteína a cada 100 gramas: o mesmo valor!');
+  assert.equal(nutriente.frase, 'O Espinafre e o Pequi têm 2,24 gramas de proteína a cada 100 gramas!');
   assert.deepEqual(nutriente.notas, ['As duas cartas vão para a cesta do empate: quem vencer a próxima rodada leva tudo!']);
 
   const mesmoEsporte = explicar(rodada({ jogador: 'Couve', rival: 'Jambu', atributo: 'calorias', vencedor: EMPATE }));
-  assert.equal(mesmoEsporte.frase, 'As duas cartas têm o mesmo esporte: o Jiu-Jitsu, que gasta 850 calorias a cada hora!');
+  assert.equal(mesmoEsporte.frase, 'O Jiu-Jitsu das duas cartas gasta 850 calorias a cada hora!');
 
   const outroEsporte = explicar(rodada({ jogador: 'Abobrinha', rival: 'Alface', atributo: 'calorias', vencedor: EMPATE }));
-  assert.equal(outroEsporte.frase, 'A Natação e o Basquete gastam 600 calorias a cada hora: o mesmo valor!');
+  assert.equal(outroEsporte.frase, 'A Natação e o Basquete gastam 600 calorias a cada hora!');
 });
 
 test('Super PANC contra hortaliça comum', () => {
   const e = explicar(rodada({ jogador: 'Tomate', rival: 'Ora-pro-nóbis', atributo: 'carboidrato', vencedor: COMPUTADOR, motivo: 'superTrunfo' }));
   assert.equal(e.pergunta, 'Por que a Ora-pro-nóbis ganhou?');
-  assert.equal(e.frase, 'A Ora-pro-nóbis é a Super PANC: ela vence qualquer hortaliça comum! E o Tomate é uma hortaliça comum.');
+  assert.equal(e.frase, 'A Ora-pro-nóbis é a Super PANC: ela vence qualquer hortaliça comum!');
   assert.deepEqual(e.notas, []);
   // o nome "Super PANC" vem numa parte própria, para brilhar na tela
   assert.ok(e.partes.some(p => p.superPanc === 'Super PANC'));
@@ -102,7 +100,7 @@ test('Super PANC contra hortaliça comum', () => {
 
 test('Super PANC contra outra PANC: vale o atributo, e a nota explica', () => {
   const e = explicar(rodada({ jogador: 'Ora-pro-nóbis', rival: 'Caruru', atributo: 'fibras', vencedor: COMPUTADOR }));
-  assert.match(e.frase, /^O Caruru \(planta alimentícia não convencional\) tem 7,38 gramas de fibras/);
+  assert.equal(e.frase, 'O Caruru tem 7,38 gramas de fibras a cada 100 gramas!');
   assert.deepEqual(e.notas, ['A Ora-pro-nóbis é a Super PANC, mas contra outra PANC vale o atributo.']);
 });
 

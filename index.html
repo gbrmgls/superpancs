@@ -138,7 +138,7 @@
           <label class="opcao">
             <input type="radio" name="dificuldade" value="facil" checked>
             <span class="opcao-conteudo">
-              <span class="rosto"><img src="img/rivais/seu-ze-neutro.svg" alt=""></span>
+              <span class="rosto"><img src="img/rivais/seu-ze-neutro.webp" alt=""></span>
               <span class="nivel">Fácil</span>
               <strong>Seu Zé</strong>
               <span>Malandro, joga no improviso.</span>
@@ -147,7 +147,7 @@
           <label class="opcao">
             <input type="radio" name="dificuldade" value="dificil">
             <span class="opcao-conteudo">
-              <span class="rosto"><img src="img/rivais/dona-cida-neutro.svg" alt=""></span>
+              <span class="rosto"><img src="img/rivais/dona-cida-neutro.webp" alt=""></span>
               <span class="nivel">Difícil</span>
               <strong>Dona Cida</strong>
               <span>30 anos de feira.</span>
@@ -163,7 +163,7 @@
             <input type="radio" name="modo" value="rapido" checked>
             <span class="opcao-conteudo">
               <strong>Rápido</strong>
-              <span>20 rodadas · cerca de 6 min. Vence quem tiver mais cartas.</span>
+              <span>10 rodadas · 3 a 4 min. Vence quem tiver mais cartas.</span>
             </span>
           </label>
           <label class="opcao">
@@ -204,7 +204,7 @@
     <div class="placar" id="placar" aria-label="Placar">
       <span class="placar-time placar-voce"><span id="placar-nome-jogador">Você</span><span class="placar-vez" aria-hidden="true"><span><svg class="bola" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M12 1.5c-2 3.5-2 7 0 10.5s7 4.5 10 2M12 12c-3.5 0-7 2-9 5.5M12 12c2-3.4 5.5-5.6 9.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Sua vez</span></span></span>
       <b class="placar-gols"><span id="placar-jogador">16</span></b>
-      <span class="placar-rodada"><span><b id="placar-rodada">1/20</b><small>Rodada</small></span></span>
+      <span class="placar-rodada"><span><b id="placar-rodada">1/10</b><small>Rodada</small></span></span>
       <b class="placar-gols"><span id="placar-rival">16</span></b>
       <span class="placar-time placar-rival"><span id="placar-nome-rival">Seu Zé</span><span class="placar-vez" aria-hidden="true"><span><svg class="bola" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M12 1.5c-2 3.5-2 7 0 10.5s7 4.5 10 2M12 12c-3.5 0-7 2-9 5.5M12 12c2-3.4 5.5-5.6 9.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span id="placar-vez-rival">Vez dele</span></span></span></span>
     </div>
@@ -242,7 +242,7 @@
     </div>
 
     <div id="adversario" class="adversario">
-      <div class="retrato"><img id="retrato-rival" src="img/rivais/seu-ze-neutro.svg" alt=""></div>
+      <div class="retrato"><img id="retrato-rival" src="img/rivais/seu-ze-neutro.webp" alt=""></div>
       <span class="etiqueta"><span id="etiqueta-rival">Seu Zé</span><small id="etiqueta-nivel">Fácil</small></span>
       <!-- O rival não fala: reage só com a cara (pensando, comemorando, frustrado) -->
     </div>
@@ -291,8 +291,9 @@
       <p class="anuncio-vez-faixa"><b id="anuncio-vez-titulo"></b><small id="anuncio-vez-sub"></small></p>
     </div>
 
-    <!-- Por que ganhou? Depois da comparação e da transmissão, a tela extra explica a rodada em palavras, com o
-         mascote (animação) da carta vencedora (no empate, os dois) e as duas cartas lado a lado, cada uma com
+    <!-- Por que ganhou? Depois da comparação e da transmissão, a tela extra explica a rodada: uma frase curta e, embaixo,
+         a sua carta à esquerda e a do rival à direita, com o mascote (animação) de cada uma no centro, ao lado dela: o da
+         vencedora comemora, o da perdedora desanima; no empate, os dois praticam o esporte. Embaixo de cada carta, pequenos,
          "Conheça a planta" e "Conheça o esporte". O texto vem de js/explicacao.js. O X fecha e mostra a mesa. -->
     <section id="explicacao" class="explicacao" aria-labelledby="explicacao-pergunta" aria-describedby="explicacao-texto" hidden>
       <div class="explicacao-fundo"></div>
@@ -301,7 +302,6 @@
         <button id="explicacao-fechar" class="explicacao-fechar" type="button" aria-label="Fechar a explicação e ver a mesa" title="Fechar e ver a mesa">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
-        <div id="explicacao-mascotes" class="explicacao-mascotes" aria-hidden="true"></div>
         <div class="explicacao-corpo">
           <p class="explicacao-escolha">
             <svg class="icone-atributo" viewBox="0 0 24 24" aria-hidden="true"><use id="explicacao-icone" href="#i-proteina"></use></svg>
@@ -311,8 +311,13 @@
           <p id="explicacao-texto" class="explicacao-texto"></p>
           <div id="explicacao-notas" class="explicacao-notas"></div>
         </div>
-        <div id="explicacao-cartas" class="explicacao-cartas"></div>
-        <button id="botao-continuar" class="botao-continuar" type="button">Próxima rodada</button>
+        <div class="explicacao-duelo">
+          <div id="explicacao-carta-jogador" class="explicacao-carta lado-jogador"></div>
+          <div id="explicacao-mascote-jogador" class="explicacao-mascote lado-jogador" aria-hidden="true"></div>
+          <div id="explicacao-mascote-computador" class="explicacao-mascote lado-computador" aria-hidden="true"></div>
+          <div id="explicacao-carta-computador" class="explicacao-carta lado-computador"></div>
+          <button id="botao-continuar" class="botao-continuar" type="button">Próxima rodada</button>
+        </div>
       </div>
     </section>
     <!-- Radinho da transmissão: quando o narrador (Agrião Bueno, à esquerda) ou o Tião da Xepa (à direita) falam,
@@ -321,86 +326,18 @@
          Um toque no rádio liga ou desliga os dois. -->
     <div id="radio" class="radio">
       <div class="locutor locutor-narrador" aria-hidden="true">
-        <svg viewBox="0 0 120 130"><g stroke="#1A1A1A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-          <g class="p-corpo">
-            <path d="M12 132 Q16 101 44 94 L76 94 Q104 101 108 132Z" fill="#2B3A55"/>
-            <path d="M47 94 L60 117 L73 94Z" fill="#fff"/>
-            <path d="M57 101 L63 101 L65 119 L60 125 L55 119Z" fill="#D93A2B" stroke-width="2.5"/>
-            <path d="M44 95 L56 122 M76 95 L64 122" fill="none"/>
-          </g>
-          <g class="p-braco">
-            <path d="M90 108 Q104 98 103 80" fill="none" stroke-width="13"/>
-            <path d="M90 108 Q104 98 103 80" fill="none" stroke="#2B3A55" stroke-width="7"/>
-            <path d="M99 78 L99 64 Q103 60 106 64 L106 76" fill="#9BD16A" stroke-width="2.5"/>
-            <circle cx="102" cy="79" r="7" fill="#9BD16A"/>
-          </g>
-          <g class="p-cabeca">
-            <path d="M52 82 L52 97 L68 97 L68 82Z" fill="#7FBF4D"/>
-            <g fill="#3F8E3A">
-              <circle cx="31" cy="50" r="10"/><circle cx="89" cy="50" r="10"/><circle cx="36" cy="35" r="11"/><circle cx="84" cy="35" r="11"/>
-              <circle cx="48" cy="25" r="12"/><circle cx="72" cy="25" r="12"/><circle cx="60" cy="20" r="11"/>
-            </g>
-            <g fill="#6DB34A" stroke="none"><circle cx="45" cy="21" r="4"/><circle cx="69" cy="20" r="4"/><circle cx="33" cy="31" r="3.5"/><circle cx="81" cy="31" r="3.5"/></g>
-            <ellipse cx="60" cy="60" rx="29" ry="29" fill="#9BD16A"/>
-            <path d="M33 44 Q35 22 60 21 Q85 22 87 44" fill="none" stroke-width="4"/>
-            <rect x="25" y="50" width="10" height="17" rx="4" fill="#1A1A1A"/><rect x="85" y="50" width="10" height="17" rx="4" fill="#1A1A1A"/>
-            <path d="M42 46 Q49 40 56 45 M64 45 Q71 40 78 46" fill="none" stroke-width="3.5"/>
-            <ellipse cx="49" cy="55" rx="6" ry="7" fill="#fff"/><circle cx="50" cy="56" r="3" fill="#1A1A1A"/>
-            <ellipse cx="71" cy="55" rx="6" ry="7" fill="#fff"/><circle cx="72" cy="56" r="3" fill="#1A1A1A"/>
-            <path d="M60 59 Q65 66 59 68" fill="none" stroke-width="2.5"/>
-            <g class="p-boca"><path d="M48 73 Q60 89 72 73Z" fill="#7A1E1E"/><path d="M54 81 Q60 85 66 81" fill="#E5484D" stroke="none"/></g>
-            <path d="M30 64 Q31 80 42 80" fill="none" stroke-width="3"/><circle cx="44" cy="80" r="4" fill="#1A1A1A"/>
-          </g>
-        </g></svg>
+        <img class="p-parado" src="img/narradores/narrador-parado.webp" alt="">
+        <img class="p-falando" src="img/narradores/narrador-falando.webp" alt="">
       </div>
       <div class="locutor locutor-comentarista" aria-hidden="true">
-        <svg viewBox="0 0 120 130"><g stroke="#1A1A1A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-          <g class="p-corpo">
-            <path d="M12 132 Q16 101 44 95 L76 95 Q104 101 108 132Z" fill="#C68A5E"/>
-            <path d="M33 132 L36 103 Q48 112 60 112 Q72 112 84 103 L87 132Z" fill="#F6E7C8"/>
-            <path d="M35 117 H85 M34 126 H86" fill="none" stroke="#D93A2B" stroke-width="4"/>
-          </g>
-          <g class="p-cabeca">
-            <path d="M52 84 L52 98 L68 98 L68 84Z" fill="#C68A5E"/>
-            <ellipse cx="31" cy="64" rx="6" ry="9" fill="#C68A5E"/><ellipse cx="89" cy="64" rx="6" ry="9" fill="#C68A5E"/>
-            <ellipse cx="60" cy="63" rx="28" ry="29" fill="#C68A5E"/>
-            <path d="M37 44 Q36 16 60 16 Q84 16 83 44Z" fill="#E7D2A8"/>
-            <path d="M37 38 Q60 33 83 38" fill="none" stroke="#D93A2B" stroke-width="5"/>
-            <path d="M20 46 Q60 32 100 46 Q98 53 60 48 Q22 53 20 46Z" fill="#E7D2A8"/>
-            <path d="M42 51 Q48 46 55 50 M66 48 Q73 44 79 49" fill="none" stroke-width="3.5"/>
-            <circle cx="49" cy="59" r="6" fill="#fff"/><circle cx="51" cy="60" r="3" fill="#1A1A1A"/>
-            <ellipse cx="71" cy="58" rx="7.5" ry="8.5" fill="#fff"/><circle cx="68" cy="60" r="3.5" fill="#1A1A1A"/>
-            <circle cx="40" cy="72" r="4" fill="#E5484D" stroke="none" opacity=".45"/><circle cx="80" cy="72" r="4" fill="#E5484D" stroke="none" opacity=".45"/>
-            <ellipse cx="60" cy="69" rx="7" ry="6" fill="#B5764B"/>
-            <g class="p-boca"><path d="M49 80 Q60 93 71 80Z" fill="#7A1E1E"/><rect x="55" y="80" width="5" height="4.5" fill="#fff" stroke-width="1.5"/></g>
-            <path d="M45 77 Q53 71 60 76 Q67 71 75 77 Q67 81 60 78 Q53 81 45 77Z" fill="#2B1B12" stroke-width="2.5"/>
-          </g>
-          <g class="p-braco">
-            <path d="M24 124 Q12 104 22 90" fill="none" stroke-width="12"/>
-            <path d="M24 124 Q12 104 22 90" fill="none" stroke="#C68A5E" stroke-width="7"/>
-            <path d="M8 86 Q20 64 38 80Z" fill="#E8B04A"/>
-            <path d="M12 84 L14 81 M18 84 L20 81 M24 84 L26 81 M30 83 L32 80" fill="none" stroke-width="2"/>
-            <circle cx="22" cy="90" r="6.5" fill="#C68A5E"/>
-          </g>
-        </g></svg>
+        <img class="p-parado" src="img/narradores/comentarista-parado.webp" alt="">
+        <img class="p-falando" src="img/narradores/comentarista-falando.webp" alt="">
       </div>
       <p id="radio-fala" class="radio-fala do-narrador" aria-live="polite" hidden><b id="radio-quem"></b><span id="radio-texto"></span></p>
       <button id="botao-radio" class="radio-aparelho" type="button" aria-pressed="true" aria-label="Rádio da transmissão (narrador e Tião da Xepa)" title="Rádio ligado">
         <span class="radio-ondas" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="radio-notas" aria-hidden="true"><i>♪</i><i>♫</i></span>
-        <svg viewBox="0 0 100 84" aria-hidden="true">
-          <path class="radio-antena" d="M68 26L86 5"/><circle class="radio-antena-ponta" cx="86" cy="5" r="4"/>
-          <rect class="radio-corpo" x="4" y="24" width="92" height="52" rx="12"/>
-          <rect class="radio-faixa" x="4" y="24" width="92" height="11" rx="6"/>
-          <circle class="radio-luz" cx="15" cy="29.5" r="3"/>
-          <circle class="radio-alto-falante" cx="31" cy="55" r="15"/>
-          <path class="radio-grade" d="M21 50h20M18.5 55h25M21 60h20"/>
-          <rect class="radio-dial" x="56" y="41" width="32" height="12" rx="3"/>
-          <path class="radio-marcas" d="M61 44v6M67 44v3M73 44v6M79 44v3M85 44v6"/>
-          <path class="radio-agulha" d="M70 39v16"/>
-          <circle class="radio-botao" cx="63" cy="65" r="5"/><circle class="radio-botao" cx="81" cy="65" r="5"/>
-          <path class="radio-pes" d="M16 77v5M84 77v5"/>
-        </svg>
+        <span class="radio-desenho" aria-hidden="true"></span>
       </button>
     </div>
     <!-- Avisos de vez e o resultado, só para leitores de tela (na tela, a vez é indicada pelas próprias cartas) -->
@@ -438,14 +375,15 @@
     </button>
     <header class="ficha-topo">
       <img id="ficha-imagem" class="ficha-imagem" alt="">
-      <div>
-        <span id="ficha-rotulo" class="ficha-rotulo"></span>
+      <div class="ficha-nome">
         <h2 id="ficha-titulo" class="ficha-titulo"></h2>
-        <p id="ficha-subtitulo" class="ficha-subtitulo"></p>
+        <span id="ficha-subtitulo" class="ficha-subtitulo"></span>
       </div>
     </header>
     <div id="ficha-corpo" class="ficha-corpo"></div>
   </section>
+  <!-- o balãozinho de cada "?" da ficha (fora da placa, que pode rolar e cortaria o balão) -->
+  <p id="ficha-balao" class="ficha-balao" role="status" hidden></p>
 </div>
 
 <!-- Álbum de figurinhas: uma por carta, colada ao vencer uma rodada com ela -->

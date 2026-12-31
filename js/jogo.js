@@ -10,9 +10,10 @@
 // - O vencedor da rodada coloca no fim do seu monte: a própria carta, a do adversário e o monte de empate.
 // - Fim depende do modo escolhido na tela inicial:
 //   - Clássico: quando um jogador fica sem cartas.
-//   - Rápido: após a rodada 20 vence quem tiver mais cartas na mão; as cartas que estiverem no
+//   - Rápido: após a rodada 10 vence quem tiver mais cartas na mão; as cartas que estiverem no
 //     monte de empate não contam, e quantidades iguais empatam a partida. Antes disso, a partida
 //     também acaba se um jogador ficar sem cartas.
+//     Como só 10 das 16 cartas de cada um entram em jogo, a Super PANC é sempre posta entre elas.
 //   Em ambos, se os dois ficarem sem cartas ao mesmo tempo (empate na última carta de ambos),
 //   a partida termina empatada.
 
@@ -21,7 +22,7 @@ const COMPUTADOR = 'computador';
 const EMPATE = 'empate';
 const MODOS = {
   classico: { nome: 'Clássico', limiteRodadas: null },
-  rapido:   { nome: 'Rápido',   limiteRodadas: 20 },
+  rapido:   { nome: 'Rápido',   limiteRodadas: 10 },
 };
 
 function embaralhar(lista, aleatorio = Math.random) {
@@ -33,19 +34,32 @@ function embaralhar(lista, aleatorio = Math.random) {
   return copia;
 }
 
+// Modo com limite de rodadas: a Super PANC sempre sai. Se ela caiu no fundo da mão, onde a partida não chega, troca de
+// lugar com uma carta sorteada entre as que serão jogadas. Continua na mão de quem a recebeu, e a rodada em que aparece
+// continua sendo sorte.
+function garantirSuperPanc(mao, limiteRodadas, aleatorio = Math.random) {
+  const onde = mao.findIndex(carta => carta.superTrunfo);
+  if (!limiteRodadas || onde < limiteRodadas) return mao; // (-1: está com o outro jogador)
+  const destino = Math.floor(aleatorio() * limiteRodadas);
+  const copia = [...mao];
+  [copia[onde], copia[destino]] = [copia[destino], copia[onde]];
+  return copia;
+}
+
 function novaPartida(cartas, modo = 'rapido', aleatorio = Math.random) {
   if (!(modo in MODOS)) throw new Error(`Modo desconhecido: ${modo}`);
   const baralho = embaralhar(cartas, aleatorio);
   const metade = Math.floor(baralho.length / 2);
+  const { limiteRodadas } = MODOS[modo];
   return {
     maos: {
-      [JOGADOR]: baralho.slice(0, metade),
-      [COMPUTADOR]: baralho.slice(metade),
+      [JOGADOR]: garantirSuperPanc(baralho.slice(0, metade), limiteRodadas, aleatorio),
+      [COMPUTADOR]: garantirSuperPanc(baralho.slice(metade), limiteRodadas, aleatorio),
     },
     monteEmpate: [],
     vez: JOGADOR, // o jogador humano sempre começa
     modo,
-    limiteRodadas: MODOS[modo].limiteRodadas,
+    limiteRodadas,
     rodada: 1,
     fim: false,
     campeao: null, // JOGADOR, COMPUTADOR ou EMPATE quando fim === true

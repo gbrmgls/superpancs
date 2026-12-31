@@ -1,7 +1,7 @@
 // Estima a duração das partidas do modo Rápido simulando milhares de jogos com o motor real.
 // Rodar com: node ferramentas/simular-tempo.js
 const { CARTAS } = require('../js/cartas.js');
-const { JOGADOR, COMPUTADOR, EMPATE, novaPartida, cartaDoTopo, jogarRodada } = require('../js/jogo.js');
+const { JOGADOR, COMPUTADOR, EMPATE, MODOS, novaPartida, cartaDoTopo, jogarRodada } = require('../js/jogo.js');
 const { escolherAtributo } = require('../js/ia.js');
 
 const PARTIDAS = 20000;
@@ -33,7 +33,7 @@ function semente(s) {
 
 function simular(estrategiaJogador, estrategiaComputador) {
   const aleatorio = semente(7);
-  const res = { rodadas: [], turnosJogador: [], antes20: 0, empatesRodada: 0, campeao: { [JOGADOR]: 0, [COMPUTADOR]: 0, [EMPATE]: 0 }, margem: [] };
+  const res = { rodadas: [], turnosJogador: [], antesDoLimite: 0, empatesRodada: 0, campeao: { [JOGADOR]: 0, [COMPUTADOR]: 0, [EMPATE]: 0 }, margem: [] };
   for (let p = 0; p < PARTIDAS; p++) {
     const e = novaPartida(CARTAS, 'rapido', aleatorio);
     let turnosJogador = 0;
@@ -46,7 +46,7 @@ function simular(estrategiaJogador, estrategiaComputador) {
     }
     res.rodadas.push(e.rodada);
     res.turnosJogador.push(turnosJogador);
-    if (e.motivoFim === 'semCartas') res.antes20++;
+    if (e.motivoFim === 'semCartas') res.antesDoLimite++;
     res.campeao[e.campeao]++;
     res.margem.push(Math.abs(e.maos[JOGADOR].length - e.maos[COMPUTADOR].length));
   }
@@ -76,7 +76,7 @@ for (const [nome, [ej, ec]] of Object.entries({
   const r = simular(ej, ec);
   const ordenadas = [...r.rodadas].sort((a, b) => a - b);
   console.log(`\n== ${nome} (${PARTIDAS} partidas)`);
-  console.log(`rodadas: média ${media(r.rodadas).toFixed(1)}, mín ${ordenadas[0]}, máx ${ordenadas.at(-1)}; terminaram antes da 20ª: ${pct(r.antes20)}`);
+  console.log(`rodadas: média ${media(r.rodadas).toFixed(1)}, mín ${ordenadas[0]}, máx ${ordenadas.at(-1)}; terminaram antes da ${MODOS.rapido.limiteRodadas}ª: ${pct(r.antesDoLimite)}`);
   console.log(`rodadas empatadas: ${(100 * r.empatesRodada / r.rodadas.reduce((s, n) => s + n, 0)).toFixed(1)}% · vez do jogador em ${(100 * media(r.turnosJogador) / media(r.rodadas)).toFixed(0)}% das rodadas`);
   console.log(`resultado: jogador ${pct(r.campeao[JOGADOR])}, computador ${pct(r.campeao[COMPUTADOR])}, partida empatada ${pct(r.campeao[EMPATE])}; diferença média de cartas ${media(r.margem).toFixed(1)}`);
   for (const [perfil, seg] of Object.entries(PERFIS)) {
