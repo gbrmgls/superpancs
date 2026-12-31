@@ -492,6 +492,8 @@ def cena_rival(r, expr, t):
         cab = dict(rx=5 * onda(t, 2), ry=-4, rz=3 * onda(t, 1), mover=(0, 3 * abs(onda(t, 2)), 0))
     elif expr == 'frustrado':
         cab = dict(rx=4, ry=9 * onda(t, 2 if 'copa' in cfg else 1), rz=-2, mover=(0, -2, 0))
+    elif expr == 'olhar':    # só no duelo (animar-duelo.py): a Dona Cida espia por cima dos óculos
+        cab = dict(rx=11 + 1.5 * onda(t), ry=-3, rz=-3, mover=(0, -3, 0))
     o_tronco = osso(mover=(0, respira, 0))
     o_cab = osso(cab['rx'], cab['ry'], cab['rz'], pivo=mundo(200, 250), mover=cab['mover'], pai=o_tronco)
     # tronco
